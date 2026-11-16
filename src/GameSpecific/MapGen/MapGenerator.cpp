@@ -243,6 +243,8 @@ vec2i MapGenerator::connectSubtree(const BspNode *node) {
           _map[r.y + y][r.x + x] = gen[y][x];
         }
       }
+      // the new room may have put floor on the map border
+      enforceBorder();
     }
     return floorcell;
   }

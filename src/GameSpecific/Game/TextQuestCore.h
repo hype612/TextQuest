@@ -26,13 +26,16 @@ private:
   void saveSeed(unsigned int seed) const;
 
   void startScene();
-  void onSceneOver();
-  void onPostSceneOver();
+  // The frame loop. Runs until the player quits with x.
+  void gameLoop();
 
   static constexpr const char *seedFile = "last_seed.txt";
 
   // Seed of the current map. Kept so that retrying replays the same map.
   unsigned int _seed = 0;
+
+  // True once the end screen has been shown for the current scene.
+  bool _endShown = false;
 
   Difficulty _chosenDifficulty = NORMAL;
   GameEngine &_ge;

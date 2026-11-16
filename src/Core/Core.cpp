@@ -9,11 +9,8 @@
 #include "Vec2i.h"
 #include "WallSide.h"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <memory>
-#include <notcurses/notcurses.h>
-#include <ranges>
 #include <stdexcept>
 #include <string>
 
@@ -21,7 +18,18 @@
 GameEngine::GameEngine(std::unique_ptr<IRenderer> renderer,
                        std::unique_ptr<IInputHandler> inputhandler)
     : _renderer(std::move(renderer)), _inputHandler(std::move(inputhandler)) {
+  if (!_renderer) {
+    Logger::GetInstance()->log("GameEngine: renderer passed for ctor is nullptr", LogType::CORE, LogLevel::ERROR);
+    throw(std::invalid_argument("GameEngine: renderer passed for ctor is nullptr"));
+  }
+  if (!_inputHandler) {
+    Logger::GetInstance()->log("GameEngine: inputhandler passed for ctor is nullptr", LogType::CORE, LogLevel::ERROR);
+    throw(std::invalid_argument("GameEngine: inputhandler passed for ctor is nullptr"));
+  }
   _uimanager = std::make_unique<UIManager>(*_renderer);
+  screen = std::make_unique<char[]>(_renderer->screenWidth() *
+                                    _renderer->screenHeight());
+  _zBuffer.reserve(_renderer->screenWidth());
 }
 
 void GameEngine::enableDistanceShading(bool enabled) {
@@ -42,18 +50,6 @@ SceneManager &GameEngine::sceneMan() { return *_sceneManager; }
 IInputHandler &GameEngine::inputHandler() { return *_inputHandler; }
 UIManager &GameEngine::uiMan() { return *_uimanager; }
 
-void GameEngine::setOnSceneOver(std::function<void()> callback) {
-  _sceneOverCb = callback;
-}
-
-void GameEngine::setPostSceneOver(std::function<void()> callback) {
-  _postSceneOverCb = callback;
-}
-
-void GameEngine::setOnFrame(std::function<void(float)> callback) {
-  _onFrameCb = callback;
-}
-
 void GameEngine::setScene(const std::shared_ptr<SceneManager> &sc_man) {
   _pendingScene = sc_man;
 }
@@ -65,11 +61,15 @@ void GameEngine::applyPendingScene() {
                                LogType::CORE, LogLevel::ERROR);
     throw(std::runtime_error("No camera was set for the pending scene"));
   }
+  if (!_pendingScene->isMapAvailable()) {
+    Logger::GetInstance()->log("No map was uploaded for the pending scene",
+                               LogType::CORE, LogLevel::ERROR);
+    throw(std::logic_error("No map was uploaded for the pending scene"));
+  }
   _sceneManager = std::move(_pendingScene);
   _renderAssetManager.emplace(*_sceneManager);
   _renderAssetManager->setDistanceShading(_shadingEnabled);
   _renderAssetManager->setDistanceShadingThresholds(_shadingThresholds);
-  _sceneOverFired = false;
   _inputHandler->resetInputState();
   createDebugOverlay();
 }
@@ -91,60 +91,28 @@ void GameEngine::updateDebugOverlay(const Camera *cam, float dt) {
                       "fps: " + std::to_string(1.f / dt)});
 }
 
-void GameEngine::runMenu(const std::function<bool()> &onFrame) {
-  while (true) {
-    _inputHandler->ReceiveInput();
-    if (!onFrame())
-      return;
-    _uimanager->process(0.f);
-    _renderer->PrintBuffer();
-  }
-}
-void GameEngine::run_game() {
-  _engineRunning = true;
+void GameEngine::update(float dt) {
   applyPendingScene();
-  if (!_sceneManager || !_sceneManager->isMapAvailable()) {
-    Logger::GetInstance()->log(
-        "No scene set or map was never uploaded. Shutting down GameLoop",
-        LogType::CORE, LogLevel::ERROR);
-    throw(std::logic_error(
-        "No scene set or map was never uploaded. Shutting down GameLoop"));
-  }
-  screen = new char[_renderer->screenWidth() * _renderer->screenHeight()];
-  _zBuffer.reserve(_renderer->screenWidth());
-  auto tp1 = std::chrono::system_clock::now();
-  auto tp2 = std::chrono::system_clock::now();
-  while (_engineRunning) {
-    applyPendingScene();
+  _inputHandler->ReceiveInput();
+  if (_sceneManager && !_sceneManager->sceneOver())
+    _sceneManager->process(dt);
+}
+
+void GameEngine::render(float dt) {
+  if (_sceneManager) {
     const Camera *cam = _sceneManager->cameraPtr();
-    tp2 = std::chrono::system_clock::now();
-    std::chrono::duration<float> elapsed_time = tp2 - tp1;
-    tp1 = tp2;
-    float f_elapsed_time = elapsed_time.count();
-    _inputHandler->ReceiveInput();
-    if (_inputHandler->rawKeyPressed('x'))
-      _engineRunning = false;
     if (!_sceneManager->sceneOver()) {
-      _sceneManager->process(f_elapsed_time);
-      if (_onFrameCb)
-        _onFrameCb(f_elapsed_time);
       _zBuffer.clear();
       RayCastingProcess(cam);
       EntityProjectionProcess(cam);
-      _renderer->OverwriteBuffer(screen);
-    } else if (!_sceneOverFired) {
-      _sceneOverFired = true;
-      if (_sceneOverCb)
-        _sceneOverCb();
-    } else {
-      if (_postSceneOverCb)
-        _postSceneOverCb();
+      _renderer->OverwriteBuffer(screen.get());
     }
-    updateDebugOverlay(cam, f_elapsed_time);
-    _renderer->PrintBuffer();
-    _uimanager->process(f_elapsed_time);
+    updateDebugOverlay(cam, dt);
   }
+  _renderer->PrintBuffer();
+  _uimanager->process(dt);
 }
+
 void GameEngine::RayCastingProcess(const Camera *cam) {
   const float max_raylength = 50.f;
   int screenHeight = _renderer->screenHeight();
@@ -275,7 +243,9 @@ void GameEngine::EntityProjectionProcess(const Camera *cam) {
   ic1 *= ideterminant;
   ic2 *= ideterminant;
   float fakeEyeHeight = 1.f;
-  for (const EntityDistance &e : entities | std::views::reverse) {
+  // far to near
+  for (auto it = entities.rbegin(); it != entities.rend(); ++it) {
+    const EntityDistance &e = *it;
     vec2f entityRelPos = _sceneManager->entityAtId(e.id).transform().position -
                          cam->follow().position;
     entityRelPos = ic1 * entityRelPos.x + ic2 * entityRelPos.y;
@@ -318,6 +288,4 @@ void GameEngine::EntityProjectionProcess(const Camera *cam) {
     }
   }
 }
-GameEngine::~GameEngine() {
-  delete[] screen;
-}
+GameEngine::~GameEngine() = default;

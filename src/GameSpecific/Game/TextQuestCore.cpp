@@ -1,5 +1,6 @@
 #include "TextQuestCore.h"
 #include "Logger.h"
+#include <chrono>
 #include <ctime>
 #include <fstream>
 #include <string>
@@ -13,13 +14,6 @@ TextQuestCore::TextQuestCore(GameEngine &ge)
   for (int i = 1; i < 8; i++)
     shadingThresholds.push_back(i * 2);
   _ge.setDistanceShadingThresholds(shadingThresholds);
-
-  _ge.setOnSceneOver([this]() { onSceneOver(); });
-  _ge.setPostSceneOver([this]() { onPostSceneOver(); });
-  _ge.setOnFrame([this](float dt) {
-    if (_hud)
-      _hud->update(dt);
-  });
 
   _builder.registerEnemyArchetype(
       "ghoul",
@@ -51,7 +45,7 @@ void TextQuestCore::run() {
 
   startScene();
   l->log("all prep is done, now running game..", LogType::CORE, LogLevel::INFO);
-  _ge.run_game();
+  gameLoop();
 }
 
 std::optional<unsigned int> TextQuestCore::loadLastSeed() const {
@@ -71,6 +65,7 @@ void TextQuestCore::saveSeed(unsigned int seed) const {
 }
 
 void TextQuestCore::startScene() {
+  _endShown = false;
   _hud.reset();
   _menus.hideEnd();
   _ui.clear();
@@ -80,11 +75,25 @@ void TextQuestCore::startScene() {
   _ge.setScene(built.scene);
 }
 
-void TextQuestCore::onSceneOver() {
-  _menus.showEnd(_ge.sceneMan().playerWon());
-}
+void TextQuestCore::gameLoop() {
+  auto previous = std::chrono::steady_clock::now();
+  while (true) {
+    auto now = std::chrono::steady_clock::now();
+    float dt = std::chrono::duration<float>(now - previous).count();
+    previous = now;
 
-void TextQuestCore::onPostSceneOver() {
-  if (_input.rawKeyPressed('r'))
-    startScene();
+    _ge.update(dt);
+    if (_input.rawKeyPressed('x'))
+      break;
+
+    if (!_ge.sceneMan().sceneOver()) {
+      _hud->update(dt);
+    } else if (!_endShown) {
+      _endShown = true;
+      _menus.showEnd(_ge.sceneMan().playerWon());
+    } else if (_input.rawKeyPressed('r')) {
+      startScene();
+    }
+    _ge.render(dt);
+  }
 }

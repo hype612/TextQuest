@@ -28,19 +28,20 @@ Menus::MenuChoice Menus::showStart(std::optional<unsigned int> savedSeed) {
                        lastSeedLine, "  3) Exit"});
 
   MenuChoice choice = MenuChoice::EXIT;
-  _ge.runMenu([&]() {
+  while (true) {
+    _ge.update(0.f);
     if (_input.rawKeyPressed('1')) {
       choice = MenuChoice::NEW_GAME;
-      return false;
+      break;
     }
     if (savedSeed && _input.rawKeyPressed('2')) {
       choice = MenuChoice::LAST_SEED;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('3') || _input.rawKeyPressed('x'))
-      return false;
-    return true;
-  });
+      break;
+    _ge.render(0.f);
+  }
   _ui.removeElement(handle);
   return choice;
 }
@@ -52,23 +53,24 @@ std::optional<Difficulty> Menus::showDifficulty() {
         {"  SELECT DIFFICULTY", "", "  1) Easy", "  2) Normal", "  3) Hard"});
 
   std::optional<Difficulty> picked;
-  _ge.runMenu([&]() {
+  while (true) {
+    _ge.update(0.f);
     if (_input.rawKeyPressed('1')) {
       picked = EASY;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('2')) {
       picked = NORMAL;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('3')) {
       picked = HARD;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('x'))
-      return false;
-    return true;
-  });
+      break;
+    _ge.render(0.f);
+  }
   _ui.removeElement(handle);
   return picked;
 }

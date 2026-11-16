@@ -271,7 +271,7 @@ Use a real `UIManager` with `FakeRenderer`.
   `viewDistance` and `enemyDensity`. EASY ≥ NORMAL ≥ HARD for `attackCooldown`, `reactionDelay`
   and `missChance`.
 
-### - [ ] 1.11 `BspNode` (`tests/game/BspTest.cpp`)
+### - [x] 1.11 `BspNode` (`tests/game/BspTest.cpp`)
 
 For seeds 0..99, each with `srand(seed)`, partition a 50×50 rect with the `part_params` used in
 `SceneBuilder::build`:
@@ -281,7 +281,7 @@ For seeds 0..99, each with `srand(seed)`, partition a 50×50 rect with the `part
 
 Use `SCOPED_TRACE(seed)` so a failure reports the seed.
 
-### - [ ] 1.12 `MapGenerator` property tests (`tests/game/MapGeneratorTest.cpp`)
+### - [x] 1.12 `MapGenerator` property tests (`tests/game/MapGeneratorTest.cpp`)
 
 For seeds 0..199, with the same parameters as `SceneBuilder::build`, and `SCOPED_TRACE(seed)`:
 - the border is all `WALL`
@@ -300,19 +300,23 @@ ask the user to play `./tq` briefly. Write the tests for a refactor in the step 
 in the same step. The refactors are worth a short paragraph in the thesis ("testability"
 design decisions).
 
-### - [ ] 2.1 Refactor: `CellularAutomata` with a given starting grid
+### - [x] 2.1 Refactor: `CellularAutomata` with a given starting grid
 
 - Add a constructor that takes the initial `std::vector<std::vector<Tile>>`. The existing noise
   constructor is unchanged, or delegates to it.
 
-### - [ ] 2.2 `CellularAutomata` tests (`tests/game/CellularAutomataTest.cpp`)
+### - [x] 2.2 `CellularAutomata` tests (`tests/game/CellularAutomataTest.cpp`)
 
 - The neighbour count in the middle, at an edge and at a corner (document how out-of-range
   neighbours are counted).
 - On a hand-made 5×5 grid, one generation turns cells with ≥ `min` wall neighbours into walls
-  and leaves the others unchanged ("sticky walls").
+  and leaves the others unchanged ("sticky walls"). Actual behavior, as tested: the other cells
+  keep the value from two generations back (floor on the first advance, so a starting wall with
+  too few neighbours vanishes and returns one generation later).
+- Also tested: the grid constructor's `std::invalid_argument` for empty and ragged grids, and
+  K3 (noise 0 gives no walls).
 
-### - [ ] 2.5 Refactor: inject renderer and input into `GameEngine`
+### - [x] 2.5 Refactor: inject renderer and input into `GameEngine`
 
 - Add `GameEngine(std::unique_ptr<IRenderer>, std::unique_ptr<IInputHandler>)`. The existing
   default constructor builds the notcurses pair and delegates to it.
@@ -321,12 +325,22 @@ design decisions).
   (terminal reset in theory is done but check) reset in `~GameEngine` (`\033[<u`) should only run for the notcurses path (e.g. move it into
   `~NotcursesInputHandler`, or make it a flag). Ask the user which.
 
-### - [ ] 2.6 Refactor: pull out a single frame step
+### - [x] 2.6 Refactor: the game owns the frame loop (`update` / `render`)
 
-- Move the body of the `run_game` loop into `void GameEngine::tick(float dt)`. `run_game` keeps
-  the clock and the `while (_engineRunning)` loop and calls `tick`.
-- Add `bool GameEngine::running() const`, and a `begin()` (scene check, buffer allocation) that
-  `run_game` calls before the loop. Keep `run_game`'s public behavior the same.
+Replaces the original plan (extract `tick` / `begin` / `running` and keep the callbacks).
+Decided with the user: the game owns the loop, so the engine needs no callbacks.
+- `GameEngine::update(dt)` (apply the pending scene, poll input, process the scene if one is
+  set and not over) and `render(dt)` (ray cast and sprites if a scene is running, debug
+  overlay, `PrintBuffer`, UI flush). Both work without a scene, which is what the menus use.
+- Removed from the engine: `run_game`, `runMenu`, `setOnFrame`, `setOnSceneOver`,
+  `setPostSceneOver`, `_engineRunning`, `_sceneOverFired` and the hard-coded `x` key.
+- The "no camera / no map" check moved into `applyPendingScene` (throws `std::runtime_error`
+  / `std::logic_error` at the next `update`). The screen buffer is allocated in the constructor.
+- `TextQuestCore::gameLoop` owns the clock, the HUD refresh, the once-per-scene end screen
+  (`_endShown`), `r` retry and `x` quit. `Menus::showStart` / `showDifficulty` run their own
+  `update(0)` / `render(0)` loops.
+- One tiny behavior difference: the frame in which the scene ends is no longer drawn.
+- Checked by playing `./tq`: menus, playing, dying, retry with the same seed, `x` everywhere.
 
 ### - [ ] 2.7 Refactor: pull out the `RayCaster`
 
@@ -335,7 +349,7 @@ design decisions).
   `SceneManager&`, a `RenderAssetManager&`, a `const Camera&` and a screen size. It writes into
   a buffer the caller owns, or returns a `Frame { cells, width, height, zBuffer }`. Pick
   whichever needs the fewer changes, and say why.
-- `GameEngine::tick` uses it. The output must be byte-identical: before the refactor, dump a
+- `GameEngine::render` uses it. The output must be byte-identical: before the refactor, dump a
   frame from a fixed seed and pose to a scratch file, dump it again after, and compare. Don't
   commit the dump.
 
@@ -356,16 +370,21 @@ Builder + map generator + entities + texture loading together. Construct it with
 - `build(seed)` twice gives the same map string and the same entity positions.
 - Setting the health of every enemy to 0 → `process` → `playerWon()`.
 
-### - [ ] 3.2 Engine loop (`tests/engine/GameEngineTest.cpp`)
+### - [ ] 3.2 Engine frame (`tests/engine/GameEngineTest.cpp`)
 
-`GameEngine` + `SceneManager` + `UIManager` with `FakeRenderer` + `ScriptedInput`.
-- `begin` without a scene, or without a map, throws `std::logic_error`.
-- `setScene` takes effect at the next `tick`.
-- `onFrame` receives the dt that was passed in.
-- When the scene ends, `onSceneOver` fires exactly once, then `postSceneOver` fires on every
-  later tick.
-- A raw `'x'` stops the engine (`running()` becomes false).
-- `runMenu` returns when the callback returns false.
+`GameEngine` + `SceneManager` + `UIManager` with `FakeRenderer` + `ScriptedInput`. The callbacks
+and the `x` key no longer exist in the engine; the game loop is covered by 4.1 and 4.2.
+- The constructor throws `std::invalid_argument` for a null renderer or a null input handler.
+- With no scene, `update` does not throw, and `render` calls only `PrintBuffer` (no
+  `OverwriteBuffer`).
+- `setScene` takes effect at the next `update`: before it, `render` draws no scene; after it,
+  `render` calls `OverwriteBuffer` once per frame.
+- A scene without a camera makes the next `update` throw `std::runtime_error`; without a map,
+  `std::logic_error`.
+- `update(dt)` processes the scene with that `dt` (e.g. a `ScriptedController` entity moves by
+  speed * dt).
+- Once the scene is over, `update` no longer processes it (positions stay) and `render` no
+  longer calls `OverwriteBuffer`, but still calls `PrintBuffer`.
 
 ### - [ ] 3.3 Ray caster (`tests/engine/RayCasterTest.cpp`)
 
@@ -386,12 +405,13 @@ the fixture textures:
 
 - `SceneBuilder` with the fixtures, `build(42, NORMAL)`, and a `GameEngine` with `FakeRenderer`
   + `ScriptedInput`.
-- Script: hold forward for 2 s, turn right for 1 s, shoot 5 times, strafe. Step 600 ticks at
-  dt = 1/60.
-- After every tick: the player's cell is never a wall, every living enemy stays inside the map,
+- Script: hold forward for 2 s, turn right for 1 s, shoot 5 times, strafe. Step 600 frames
+  (`update(dt)` then `render(dt)`) at dt = 1/60.
+- After every frame: the player's cell is never a wall, every living enemy stays inside the map,
   and no entity's health exceeds its starting value.
-- Set every enemy's health to 0 → the next tick ends the scene with `playerWon()`.
-- Set the player's health to 0 → the scene ends without a win, and `onSceneOver` fires once.
+- Set every enemy's health to 0 → the next `update` ends the scene with `playerWon()`.
+- Set the player's health to 0 → the scene ends without a win, `sceneOver()` stays true and
+  later frames no longer move the entities.
 
 ### - [ ] 4.2 Acceptance test log (`tests/MANUAL_TESTS.md`), *teszt jegyzőkönyv*
 
@@ -476,7 +496,7 @@ Pin each one down with a test when you reach it, then ask the user whether to fi
 |---|---|---|---|
 | K1 | `src/Headers/Vec2f.h` `normalized()` | Changes `*this` (`return {x /= len, y /= len}`) and isn't `const` | **fixed** (step 1.1) |
 | K2 | `src/Headers/Rect.h` `overlaps` | Touching rects count as overlapping | **intended, keep** |
-| K3 | `src/GameSpecific/MapGen/cellularAutomata.cpp` | `rand() % 100 <= threshold` gives (threshold+1)% walls | open |
+| K3 | `src/GameSpecific/MapGen/cellularAutomata.cpp` | `rand() % 100 <= threshold` gives (threshold+1)% walls | **fixed** (step 2.1): `<=` changed to `<`; generated maps change for every seed. Pinned by a test in 2.2 |
 | K4 | `src/Scene/EntityManager.cpp` `projectileHitDistSq` | The direction check only rejects vectors longer than unit length; shorter ones pass | **resolved, won't fix** (step 1.4): check removed, unit-vector precondition documented in the header; the only caller always passes (sin, cos) |
 | K5 | `src/Core/Logger.cpp` `~Logger` | `delete instancePtr` inside the destructor → double delete if it ever runs | open |
 | K6 | `src/GameSpecific/Game/SceneBuilder.cpp` `loadTextureVec` | Lexicographic key sort: `lv10` < `lv2` | open (not hit today: 8 levels) |
@@ -485,6 +505,8 @@ Pin each one down with a test when you reach it, then ask the user whether to fi
 | K9 | `src/Rendering/RenderAssetManager.cpp` `scaledEntityTex` | Entity shading ignores `setDistanceShading(false)`: it always uses `shadingIndex(distance)`, so entities are shaded whenever thresholds are set, while walls respect the flag | **fixed** (step 1.5) |
 | K10 | `src/Scene/Camera.cpp` constructor | `_fov` is never initialized, so `fov()` / `fovDegrees()` before a setter call read an indeterminate value | **fixed** (step 1.5): fov is now a constructor argument; `SceneManager::setCameraFollow` defaults it to 90 deg |
 | K11 | `src/Scene/Camera.cpp` `setFovDegrees` | Warning condition uses `\|\|` (`< 2pi \|\| > -2pi`), which is always true, so every call logs a bogus "may be in radians" warning | **fixed** (step 1.5): the warning in `setFovDegrees` was removed |
+| K13 | `src/GameSpecific/MapGen/bsp_node.cpp` `BspNode` | `min_width` / `min_height` only gated *whether* a node splits, not the size of the children, so leaves were as small as 3x3 (715 leaves under min 10 across seeds 0..99) | **fixed** (step 1.11): the `BspNode` constructor draws the split axis first and only calls `partition` if that axis can be split without a child below the minimum; otherwise the node is a leaf. `partition` is now private. Generated maps change for every seed |
+| K14 | `src/GameSpecific/MapGen/MapGenerator.cpp` `connectSubtree` | A leaf regenerated because it had no floor was written into `_map` without re-applying `enforceBorder`, so floor could appear on the map border. Not hit in seeds 0..199 | **fixed** (step 1.12): `enforceBorder()` is called inside the regeneration loop. Not covered by a test (the path cannot be forced yet) |
 | K12 | `src/Scene/Entity.cpp` constructors / `src/Headers/Entity.h` | `_directionalSpeeds` is never initialized, so movement speeds are indeterminate until a setter is called (same class of bug as K10) | **fixed** (step 1.7): `_directionalSpeeds{}` |
 
 ---

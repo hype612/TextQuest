@@ -20,7 +20,7 @@ make clean
 - New `.cpp` files anywhere under `src/` are picked up automatically (`find src -name '*.cpp'`). `-Isrc/Headers` is on the include path, but `src/GameSpecific/Headers/` is not, so those files use relative includes.
 - There is no test suite and no linter config.
 - Run from the repo root: `Logger` writes to `./logs/{common,core,input,render,texprep,scene}.log` (truncated each run), and `TextQuestCore` gives `SceneBuilder` the texture root `Resources/Textures/`, a path relative to the working directory, so it must be run from the repo root.
-- Controls (see `NotcursesInputHandler.cpp`): `w/s` forward/back, `a/d` strafe, `q/e` turn, `i` shoot, `x` quit. Key release events are used, so the terminal needs the kitty keyboard protocol; `~GameEngine` pops that mode on exit.
+- Controls (see `NotcursesInputHandler.cpp`): `w/s` forward/back, `a/d` strafe, `q/e` turn, `i` shoot, `x` quit. Key release events are used, so the terminal needs the kitty keyboard protocol; `~NotcursesInputHandler` pops that mode on exit.
 - Only the Linux/notcurses path is live. The `Windows*` and `NCurses*` renderer/input `.cpp` files are still matched by the build glob, but they are neutralized by `#if` platform guards or commented out. They are stale and not expected to compile if re-enabled.
 
 ## Texture pipeline
@@ -34,23 +34,30 @@ Textures are plain-text ASCII art generated offline from images:
 
 ## Architecture
 
-`src/TextQuest.cpp` (`main`) constructs a `GameEngine` and a `TextQuestCore` (declared after the engine so it is destroyed first) and calls `TextQuestCore::run()`. `GameEngine::sceneMan()` / `inputHandler()` / `uiMan()` are temporary hooks, pending a proper game-programmer API.
+`src/TextQuest.cpp` (`main`) creates the notcurses renderer and input handler and injects them into a `GameEngine` (which only knows `IRenderer` / `IInputHandler`), then constructs a `TextQuestCore` (declared after the engine so it is destroyed first) and calls `TextQuestCore::run()`. `GameEngine::sceneMan()` / `inputHandler()` / `uiMan()` are temporary hooks, pending a proper game-programmer API.
 
 **Game layer** (`src/GameSpecific/Game/`, no static functions by convention):
-- `TextQuestCore` is the flow only: start menu, difficulty pick, seed persistence (`last_seed.txt`), `startScene` (also used for retry: drops the HUD, clears the UI, builds a new scene and HUD, hands the scene to the engine), and the engine callbacks (`setOnSceneOver`, `setPostSceneOver`, `setOnFrame`). It registers the enemy archetypes (game data) on the builder. Its `GameHud` is declared last so it is destroyed first.
+- `TextQuestCore` is the flow only: start menu, difficulty pick, seed persistence (`last_seed.txt`), `startScene` (also used for retry: drops the HUD, clears the UI, builds a new scene and HUD, hands the scene to the engine), and the game loop (`gameLoop`: owns the clock, calls `GameEngine::update` / `render`, refreshes the HUD, shows the end screen once per scene, `r` retries, `x` quits). It registers the enemy archetypes (game data) on the builder. Its `GameHud` is declared last so it is destroyed first.
 - `SceneBuilder` builds a playable scene: `build(seed, difficulty)` returns a `BuiltScene` (the scene plus raw pointers to the player and boss controllers, which are owned by their entities; the boss pointer is null if no boss spawned). It owns the archetype table and difficulty scaling (`spawnEnemy`), map serialization, and texture loading. It keeps no state between builds.
 - `GameHud` is per scene: it creates the HUD elements and presenters and attaches them as observers to the controllers in `BuiltScene`. `update(dt)` refreshes the minimap and viewmodel.
-- `Menus` holds the modal screens: `showStart`, `showDifficulty` (both block in `GameEngine::runMenu` and remove their box), and `showEnd(won)`, whose box stays until `hideEnd()` (called by `TextQuestCore::startScene`). `makeBox` draws the shared `=`/`|` frame centered on the screen.
+- `Menus` holds the modal screens: `showStart`, `showDifficulty` (both run their own `update(0)` / `render(0)` loop and remove their box), and `showEnd(won)`, whose box stays until `hideEnd()` (called by `TextQuestCore::startScene`). `makeBox` draws the shared `=`/`|` frame centered on the screen.
 
-**Frame loop** (`src/Core/Core.cpp`, `GameEngine::run_game`):
-1. `IInputHandler::ReceiveInput()` updates key state.
-2. `SceneManager::process(dt)` runs `EntityManager::process`, which goes through `resolveStates` (dead non-player entities are moved to (-1,-1); a dead player instead calls `IEntitySceneChannel::playerDiedNotify()`, which sets `SceneManager::sceneOver()` and ends the run loop), then `resolveMovement`, `resolveProjectiles`, and `resolveVisibility`.
-3. `RayCastingProcess`: a DDA ray per screen column writes wall/floor chars into the engine's `char* screen` buffer and fills `_zBuffer` with one depth value per column.
-4. `EntityProjectionProcess`: billboards entity sprites far-to-near using the camera-plane inverse matrix and z-buffer tests per column.
-5. `IRenderer::OverwriteBuffer(screen)`, then `PrintDebugInfo`, then `PrintBuffer()` (`notcurses_render`).
+**Frame loop** (`TextQuestCore::gameLoop` owns the loop and the clock; the engine has no callbacks and no key bindings; `src/Core/Core.cpp`): one frame is `GameEngine::update(dt)`, the game's own per-frame work (HUD refresh, end screen, retry, quit), then `GameEngine::render(dt)`. Both work without a scene, which is how the menus use them.
+
+`update(dt)`:
+1. Apply a pending scene (`setScene` takes effect here; it throws if the scene has no camera or no map).
+2. `IInputHandler::ReceiveInput()` updates key state.
+3. If a scene is set and not over, `SceneManager::process(dt)` runs `EntityManager::process`, which goes through `resolveStates` (dead non-player entities are moved to (-1,-1); a dead player instead calls `IEntitySceneChannel::playerDiedNotify()`, which sets `SceneManager::sceneOver()`; after that `update` stops processing the scene), then `resolveMovement`, `resolveProjectiles`, and `resolveVisibility`.
+
+`render(dt)`, when a scene is set and not over (once it is over, the last frame stays on screen):
+4. `RayCastingProcess`: a DDA ray per screen column writes wall/floor chars into the engine's `char* screen` buffer and fills `_zBuffer` with one depth value per column.
+5. `EntityProjectionProcess`: billboards entity sprites far-to-near using the camera-plane inverse matrix and z-buffer tests per column.
+6. `IRenderer::OverwriteBuffer(screen)`.
+
+Then, in every case: the debug overlay is updated (if a scene is set), `PrintBuffer()` (`notcurses_render`), and `UIManager::process(dt)`.
 
 **Scene layer** (`src/Scene/`):
-- `SceneManager` owns `EntityManager`, `MapManager`, and an `optional<Camera>`. The camera is created lazily by `setCameraFollow`, and it holds a reference to an entity's `Transform`. The camera must be set before `run_game`.
+- `SceneManager` owns `EntityManager`, `MapManager`, and an `optional<Camera>`. The camera is created lazily by `setCameraFollow`, and it holds a reference to an entity's `Transform`. The camera and the map must be set before the scene is handed to the engine.
 - `SceneManager` implements `IEntitySceneChannel` (`canMoveTo`), which is the only way `EntityManager` can query the map.
 - `RenderAssetManager` is a `friend` of `SceneManager`'s ctor and keeps const refs to its `MapManager`/`EntityManager`. It is the rendering side's read-only view of the scene.
 - Map: a flat `std::string` indexed `y * width + x`. `'.'` is floor; any other char is a wall whose texture is looked up by that char in `MapManager::_wallTexMappers`.

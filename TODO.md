@@ -150,13 +150,9 @@ Remaining:
 - [ ] Turn `CLAUDE.md` and the design decisions (presenter/observer UI, intent-based
   movement, composition over subclassing) into the thesis architecture section (~4-8 h).
 - [ ] Optional: a few tests, e.g. for `HealthBarPresenter::renderBar` and map generation.
-- [ ] Out of scope for now: invert control of the frame loop. `GameEngine::run_game` owns
-  the loop today and the game hooks in through callbacks (`setOnFrame`, `setOnSceneOver`,
-  `setPostSceneOver`, `runMenu`). Instead, the engine should expose what one iteration
-  does (input, scene process, render, UI flush) as a public tick/process call, and the
-  game runs its own loop and calls it. That removes most of the callbacks, e.g. the
-  minimap `update()` would just be called from the game's loop, and menus would no longer
-  need a separate `runMenu` loop.
+- [x] Invert control of the frame loop: done. `TextQuestCore::gameLoop` owns the loop and
+  the clock and calls `GameEngine::update(dt)` / `render(dt)`; the callbacks and `runMenu`
+  are gone.
 
 ### 7. Stretch: sprite facing and state animation (~6-8 h, not in the proposal)
 Only start this after steps 1-6 are done, and only if still on schedule at the Oct 18
@@ -174,7 +170,7 @@ decision point. It must be finished before the Oct 25 feature freeze, otherwise 
   faces the player versus away.
 
 ## Known issues (small, fix opportunistically)
-- [ ] In `GameEngine::run_game`, `_uimanager->process()` runs after `PrintBuffer()`,
+- [ ] In `GameEngine::render`, `_uimanager->process()` runs after `PrintBuffer()`,
   so overlay changes show one frame late. Move it before `PrintBuffer()`.
 - [x] `sceneMan.AddEntity(p)` leaves the caller's `Entity` moved-from. Anything done to
   the local after that (e.g. `p.setHealth(50)`) is lost. Use `entityAtId(...)`.
@@ -243,7 +239,7 @@ can be carried from one scene to the next. Nothing here is implemented yet.
   `RenderAssetManager` to the new scene (member bound at construction -> `optional` or
   `rebind`), reapply the stored shading settings, clear `_sceneOverFired`, check the
   camera is set.
-- [TBD] Move the scene-over callback from the engine to the scene:
+- [x] (moot: the scene-over callback no longer exists, the game loop checks `sceneOver()`) Move the scene-over callback from the engine to the scene:
   `SceneManager::setOnSceneOver(std::function<void(bool won)>)`. The engine keeps only the
   fire-once boolean and calls it from the existing scene-over branch (after `process()`).
 - [x] `SceneManager::extractPlayer()`: move the player `Entity` out and reset its ID to -1.
