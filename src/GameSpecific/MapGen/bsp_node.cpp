@@ -1,13 +1,8 @@
 #include "bsp_node.hpp"
 
 #include <cstdlib>
-#include <iostream>
 
 int BspNode::partition_delim(int l, int h) { return rand() % (h - l) + l; }
-
-std::ostream &operator<<(std::ostream &o, const Rect &r) {
-  return o << r.x << ";" << r.y << ";" << r.width << ";" << r.height;
-}
 
 BspNode::BspNode(Rect r, BspNode *parent, const part_params &pp)
     : _parent(parent), _rect(r) {

@@ -30,9 +30,8 @@ TEST(GameSanity, ScriptedInputReportsKeyState) {
 }
 
 TEST(GameSanity, MakeMapConcatenatesRows) {
-  // Arrange / Act
   MapData m = makeMap({"###", "#.#", "###"});
-  // Assert
+
   EXPECT_EQ(m.map, "####.####");
   EXPECT_EQ(m.w, 3);
   EXPECT_EQ(m.h, 3);

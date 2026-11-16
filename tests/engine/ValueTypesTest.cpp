@@ -12,11 +12,10 @@
 // =============
 
 TEST(Vec2f, AdditionAddsComponents) {
-  // Arrange
   const vec2f a{1.f, 2.f}, b{3.f, -4.f};
-  // Act
+
   const vec2f r = a + b;
-  // Assert
+
   EXPECT_EQ(r, (vec2f{4.f, -2.f}));
 }
 
@@ -46,11 +45,10 @@ TEST(Vec2f, CrossProductSignFollowsOrientation) {
 }
 
 TEST(Vec2f, CompoundAssignmentOperatorsModifyInPlaceAndReturnSelf) {
-  // Arrange
   vec2f v{1.f, 1.f};
-  // Act
+
   vec2f &r1 = (v += vec2f{2.f, 3.f});
-  // Assert
+
   EXPECT_EQ(&r1, &v);
   EXPECT_EQ(v, (vec2f{3.f, 4.f}));
   v -= vec2f{1.f, 1.f};
@@ -87,11 +85,10 @@ TEST(Vec2f, NormalizedReturnsUnitVector) {
 }
 
 TEST(Vec2f, NormalizedDoesNotChangeTheOriginal) {
-  // Arrange
   vec2f v{3.f, 4.f};
-  // Act
+
   (void)v.normalized();
-  // Assert
+
   EXPECT_EQ(v, (vec2f{3.f, 4.f}));
 }
 
@@ -163,11 +160,10 @@ TEST(EntityDistance, LessThanComparesDistanceOnly) {
 }
 
 TEST(EntityDistance, StdSortOrdersByAscendingDistance) {
-  // Arrange
   std::vector<EntityDistance> v{{0, 3.f}, {1, 1.f}, {2, 2.f}, {3, 0.5f}};
-  // Act
+
   std::sort(v.begin(), v.end());
-  // Assert
+
   ASSERT_EQ(v.size(), 4u);
   EXPECT_EQ(v[0].id, 3);
   EXPECT_EQ(v[1].id, 1);

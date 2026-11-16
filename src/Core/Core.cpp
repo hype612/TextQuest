@@ -3,8 +3,6 @@
 #include "../Headers/EntityDistance.h"
 #include "../Headers/Logger.h"
 #include "../Headers/Transform.h"
-#include "NotcursesInputHandler.h"
-#include "NotcursesRenderer.h"
 #include "SceneManager.h"
 #include "UIManager.h"
 #include "Vec2f.h"
@@ -14,33 +12,16 @@
 #include <chrono>
 #include <cmath>
 #include <memory>
-#include <ncurses.h>
 #include <notcurses/notcurses.h>
 #include <ranges>
 #include <stdexcept>
 #include <string>
 
-GameEngine::GameEngine() {
 
-#if (defined(LINUX) || defined(__linux__))
-  notcurses_options ncopts{getenv("TERM"),
-                           NCLOGLEVEL_SILENT,
-                           0,
-                           0,
-                           0,
-                           0,
-                           NCOPTION_NO_CLEAR_BITMAPS |
-                               NCOPTION_SUPPRESS_BANNERS};
-  std::shared_ptr<notcurses> nc(notcurses_core_init(&ncopts, stdout),
-                                notcurses_stop);
-  _renderer = new NotcursesRenderer(nc);
-  _inputHandler = new NotcursesInputHandler(nc);
-#endif
-#if (defined(_WIN32) || defined(_WIN64))
-  _renderer = new WindowsRenderer();
-  _inputHandler = new WindowsInputHanlder(_player);
-#endif
-  _uimanager = new UIManager(*_renderer);
+GameEngine::GameEngine(std::unique_ptr<IRenderer> renderer,
+                       std::unique_ptr<IInputHandler> inputhandler)
+    : _renderer(std::move(renderer)), _inputHandler(std::move(inputhandler)) {
+  _uimanager = std::make_unique<UIManager>(*_renderer);
 }
 
 void GameEngine::enableDistanceShading(bool enabled) {
@@ -212,18 +193,6 @@ void GameEngine::RayCastingProcess(const Camera *cam) {
       if (_sceneManager->isWall(mapPos.x, mapPos.y)) {
         hitwall = true;
       }
-      std::string sideStr;
-      switch (side) {
-      case WallSide::NOHIT:
-        sideStr = "NOHIT";
-        break;
-      case WallSide::HORIZONTAL:
-        sideStr = "HORIZONTAL";
-        break;
-      case WallSide::VERTICAL:
-        sideStr = "VERTICAL";
-        break;
-      }
     }
     float distance_to_wall = (side == WallSide::HORIZONTAL)
                                  ? sideDist.x - deltaDist.x
@@ -350,11 +319,5 @@ void GameEngine::EntityProjectionProcess(const Camera *cam) {
   }
 }
 GameEngine::~GameEngine() {
-  // so it doesnt hijack the terminal input
-  fputs("\033[<u", stdout);
-  fflush(stdout);
-  delete _renderer;
-  delete _inputHandler;
-  delete _uimanager;
   delete[] screen;
 }

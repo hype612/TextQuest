@@ -46,12 +46,12 @@ public:
   const Transform &transform() const;
   float collisionCooldown() const;
 
-  std::string getTexture() const;
-  std::string getTexColumnAt(int height, float hitpoint, int wallTop) const;
-  std::string getTexColumnAt(int height, float hitpoint, int wallTop,
+  std::string texture() const;
+  std::string texColumnAt(int height, float hitpoint, int wallTop) const;
+  std::string texColumnAt(int height, float hitpoint, int wallTop,
                              int shadingIdx) const;
-  std::vector<int> getMaskColumnAt(int height, float hitpoint);
-  const std::vector<int> &getTexMask() const;
+  std::vector<int> maskColumnAt(int height, float hitpoint);
+  const std::vector<int> &texMask() const;
   std::string scaledTex(unsigned int width, unsigned int height,
                         int shadingIdx) const;
   std::vector<int> scaledMask(unsigned int width, unsigned int height) const;
@@ -104,7 +104,7 @@ private:
   bool _isShooting = false;
   int _dmg = 20;
   std::unique_ptr<IBehaviorController> _behaviourCtrl;
-  std::array<float, entityActionCount> _directionalSpeeds;
+  std::array<float, entityActionCount> _directionalSpeeds{};
 };
 
 #endif // ENTITY_H

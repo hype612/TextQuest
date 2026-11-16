@@ -110,3 +110,10 @@ void NotcursesInputHandler::resetInputState() {
   }
   _pressedThisFrame.clear();
 }
+
+NotcursesInputHandler::~NotcursesInputHandler() {
+  // so the program doesnt hijack the 
+  // terminal input after exit
+  fputs("\033[<u", stdout);
+  fflush(stdout);
+}

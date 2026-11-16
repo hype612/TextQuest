@@ -7,7 +7,6 @@
 #include "Transform.h"
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -231,9 +230,6 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
 std::optional<float>
 EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
                                    vec2f dir, float max_dist) {
-  if (dir.x * dir.x + dir.y * dir.y - 1.f >= 0.0001f) {
-    return std::nullopt;
-  }
   vec2f to_delta = target - origin;
   float cross = to_delta.cross(dir);
 
@@ -256,7 +252,7 @@ EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
 // Container Getters
 // ================================
 
-int EntityManager::getEntityIdAtPos(int coord_x, int coord_y) const {
+int EntityManager::entityIdAt(int coord_x, int coord_y) const {
   for (const Entity &e : _entityContainer) {
     if (e.transform().position.x == coord_x &&
         e.transform().position.y == coord_y)
@@ -266,7 +262,7 @@ int EntityManager::getEntityIdAtPos(int coord_x, int coord_y) const {
   return -1;
 }
 
-int EntityManager::getEntityCount() const { return _entityContainer.size(); }
+int EntityManager::entityCount() const { return _entityContainer.size(); }
 
 const std::deque<Entity> &EntityManager::entities() const {
   return _entityContainer;
@@ -311,23 +307,6 @@ void EntityManager::removeAllEntities() {
 // for renderer
 // ================================
 
-std::string EntityManager::getCurrentEntityTexture(int EntityId) const {
-  return _entityContainer[EntityId].getTexture();
-}
-
-std::string EntityManager::getCurrentEntityTexture(const Entity &entity) const {
-  return entity.getTexture();
-}
-
-const std::vector<int> &
-EntityManager::getCurrentEntityTexMask(int EntityId) const {
-  return _entityContainer[EntityId].getTexMask();
-}
-
-const std::vector<int> &
-EntityManager::getCurrentEntityTexMask(const Entity &entity) const {
-  return entity.getTexMask();
-}
 std::string EntityManager::scaledTexOfEntity(int entityId, unsigned int width,
                                              unsigned int height,
                                              int shadingIdx) const {

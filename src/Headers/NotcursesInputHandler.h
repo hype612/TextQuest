@@ -18,7 +18,7 @@ public:
   bool keyDown(EntityAction dir) const override;
   bool rawKeyPressed(uint32_t key) const override;
   void resetInputState() override;
-  ~NotcursesInputHandler() = default;
+  ~NotcursesInputHandler();
 
 private:
   void KeyEvent(char in[], ncintype_e evtype);

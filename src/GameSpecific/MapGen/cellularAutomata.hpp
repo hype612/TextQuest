@@ -1,7 +1,7 @@
-#pragma once
+#ifndef CELLULARAUTOMATA_H
+#define CELLULARAUTOMATA_H
 
-#include "bsp_node.hpp"
-#include <iosfwd>
+#include "Rect.h"
 #include <vector>
 
 enum class Tile { FLOOR, WALL };
@@ -15,9 +15,6 @@ public:
 
   void advanceGeneration();
 
-  friend std::ostream &operator<<(std::ostream &os,
-                                  const CellularAutomata &ca);
-
   const std::vector<std::vector<Tile>> &currentGen() const { return _currGen; }
 
 private:
@@ -29,3 +26,5 @@ private:
   std::vector<std::vector<Tile>> _prevGen;
   std::vector<std::vector<Tile>> _currGen;
 };
+
+#endif // CELLULARAUTOMATA_H

@@ -12,7 +12,6 @@ class RenderAssetManager {
 public:
   RenderAssetManager(const SceneManager &sceneMan);
 
-  // std::string getNextCharColumn(int height);
   std::string charColumn(const TextureRequest &tRequest);
   void setDistanceShading(bool enabled);
   void setDistanceShadingThresholds(const std::vector<float> &thresholds);
@@ -20,7 +19,7 @@ public:
                               float distance) const;
 
 private:
-  int getShadingIndex(float distance) const;
+  int shadingIndex(float distance) const;
   const MapManager &_mapManager;
   const EntityManager &_entityManager;
   bool _distanceShadingEnabled = false;

@@ -177,17 +177,17 @@ Only what several test files need:
   edges are exclusive.
 - `EntityDistance`: `operator<` and the order produced by `std::sort`.
 
-### - [ ] 1.2 `TextureMapper` (`tests/engine/TextureMapperTest.cpp`)
+### - [x] 1.2 `TextureMapper` (`tests/engine/TextureMapperTest.cpp`)
 
 - Width and height parsed from a texture.
 - Mask: `' '` → 0, other characters → 1.
 - `nxyInterpolationScale`: upscaling 2×2 → 4×4 duplicates each texel, and each row ends in
-  `'\n'`.
+  `'\n'`. Use scaledMask, and scaledTex for the tests.
 - `getTexColumnAt`: the length equals the visible range, hitpoint 0 samples column 0 and
   hitpoint 0.999 samples the last column, and the shading index picks the right variant (use
   the `'0'`…`'7'` fixture textures).
-
-### - [ ] 1.3 `MapManager` and `SceneManager` map queries (`tests/engine/MapTest.cpp`)
+- 
+### - [x] 1.3 `MapManager` and `SceneManager` map queries (`tests/engine/MapTest.cpp`)
 
 - `isOutOfBounds` at the borders and just inside them. `isWall` for `'.'`, `'#'`, another wall
   character, and out of bounds (currently returns false; pin that down).
@@ -196,7 +196,7 @@ Only what several test files need:
 - `setWinCondition`: `sceneOver()` and `playerWon()` become true after `process` once the
   condition holds. `playerDiedNotify` sets `sceneOver` but not `playerWon`.
 
-### - [ ] 1.4 `EntityManager` (`tests/engine/EntityManagerTest.cpp`)
+### - [x] 1.4 `EntityManager` (`tests/engine/EntityManagerTest.cpp`)
 
 Use a real `SceneManager` built with `makeMap`, and `ScriptedController` entities.
 - IDs: `addEntity` assigns 0, 1, 2, …. Adding an entity whose ID ≠ -1 throws
@@ -211,14 +211,14 @@ Use a real `SceneManager` built with `makeMap`, and `ScriptedController` entitie
   FOV, beyond the view distance, or behind a wall.
 - `entitiesSortedByDistanceTo` is ascending.
 
-### - [ ] 1.5 `RenderAssetManager` and `Camera` (`tests/engine/RenderAssetManagerTest.cpp`, `CameraTest.cpp`)
+### - [x] 1.5 `RenderAssetManager` and `Camera` (`tests/engine/RenderAssetManagerTest.cpp`, `CameraTest.cpp`)
 
 - Shading off → always variant 0. Shading on with thresholds `{2,4,6}` → the right variant just
   below and just above each threshold. Observe it through `scaledEntityTex` / `charColumn` with
   the `'0'`…`'7'` fixtures, since `getShadingIndex` is private.
 - `Camera`: degree ↔ radian conversion; `setFollow` changes which `Transform` is followed.
 
-### - [ ] 1.6 `UIElement` and `UIManager` (`tests/engine/UITest.cpp`)
+### - [x] 1.6 `UIElement` and `UIManager` (`tests/engine/UITest.cpp`)
 
 - `UIElement`:
   - a new element is dirty; `takeDesign()` / `takeContent()` return a value once, then nullopt
@@ -232,7 +232,7 @@ Use a real `SceneManager` built with `makeMap`, and `ScriptedController` entitie
   - `removeElement` → `destroyOverlay`, then `elementAt` == nullptr; `clear` destroys every
     overlay
 
-### - [ ] 1.7 `PlayerBehaviorController` (`tests/game/PlayerControllerTest.cpp`)
+### - [x] 1.7 `PlayerBehaviorController` (`tests/game/PlayerControllerTest.cpp`)
 
 - With `ScriptedInput`:
   - forward intent = position + (sin a, cos a)·speed·dt; backward is the opposite
@@ -243,7 +243,7 @@ Use a real `SceneManager` built with `makeMap`, and `ScriptedController` entitie
 - `onHit`: health drops by the other entity's `dmg()` and the health observer receives the new
   value.
 
-### - [ ] 1.8 `EnemyBehaviorController` (`tests/game/EnemyControllerTest.cpp`)
+### - [x] 1.8 `EnemyBehaviorController` (`tests/game/EnemyControllerTest.cpp`)
 
 Call `srand(<fixed>)` in `SetUp()`, because the jitter and miss rolls use `rand()`.
 - It starts IDLE and patrols toward patrol point 0, then goes through the points in ping-pong
@@ -254,7 +254,7 @@ Call `srand(<fixed>)` in `SetUp()`, because the jitter and miss rolls use `rand(
 - `missChance = 1` → never `shooting()`. `missChance = 0` → shoots after the cooldown.
 - `onHit` lowers health.
 
-### - [ ] 1.9 Presenters and observers (`tests/game/PresenterTest.cpp`)
+### - [x] 1.9 Presenters and observers (`tests/game/PresenterTest.cpp`)
 
 Use a real `UIManager` with `FakeRenderer`.
 - `HealthBarPresenter`: at 0, 50 and 100 of 100, and clamped above max and below 0: the line
@@ -266,7 +266,7 @@ Use a real `UIManager` with `FakeRenderer`.
 - `HealthObserverFanOut`: forwards to every added observer, in order.
 
 ### - [ ] 1.10 Difficulty invariants (`tests/game/DifficultyTest.cpp`)
-
+## We can skip this one unless the user specifically asks for it
 - EASY ≤ NORMAL ≤ HARD for `enemyDamage`, `enemyHealth`, `enemySpeed`, `fovDegrees`,
   `viewDistance` and `enemyDensity`. EASY ≥ NORMAL ≥ HARD for `attackCooldown`, `reactionDelay`
   and `missChance`.
@@ -312,25 +312,13 @@ design decisions).
 - On a hand-made 5×5 grid, one generation turns cells with ≥ `min` wall neighbours into walls
   and leaves the others unchanged ("sticky walls").
 
-### - [ ] 2.3 Refactor: extract `SeedStore`
-
-- Move `TextQuestCore::loadLastSeed` / `saveSeed` into
-  `src/GameSpecific/Game/SeedStore.{h,cpp}`, which takes the file path in its constructor.
-  `TextQuestCore` holds one with `"last_seed.txt"`. This is the `SeedStore` item in the user's
-  `TextQuestCore` refactor notes.
-
-### - [ ] 2.4 `SeedStore` tests (`tests/game/SeedStoreTest.cpp`)
-
-Use a temp file under `std::filesystem::temp_directory_path()`:
-- save→load round trip; missing file → nullopt; garbage or empty file → nullopt.
-
 ### - [ ] 2.5 Refactor: inject renderer and input into `GameEngine`
 
 - Add `GameEngine(std::unique_ptr<IRenderer>, std::unique_ptr<IInputHandler>)`. The existing
   default constructor builds the notcurses pair and delegates to it.
-- Replace the raw `new`/`delete` of `_renderer`, `_inputHandler` and `_uimanager` with
+- (done but check) Replace the raw `new`/`delete` of `_renderer`, `_inputHandler` and `_uimanager` with
   `unique_ptr`s. Keep the destruction order: `UIManager` before the renderer. The terminal
-  reset in `~GameEngine` (`\033[<u`) should only run for the notcurses path (e.g. move it into
+  (terminal reset in theory is done but check) reset in `~GameEngine` (`\033[<u`) should only run for the notcurses path (e.g. move it into
   `~NotcursesInputHandler`, or make it a flag). Ask the user which.
 
 ### - [ ] 2.6 Refactor: pull out a single frame step
@@ -350,7 +338,6 @@ Use a temp file under `std::filesystem::temp_directory_path()`:
 - `GameEngine::tick` uses it. The output must be byte-identical: before the refactor, dump a
   frame from a fixed seed and pose to a scratch file, dump it again after, and compare. Don't
   commit the dump.
-- Remove the dead `sideStr` switch inside the DDA loop only if the user agrees.
 
 ---
 
@@ -490,11 +477,36 @@ Pin each one down with a test when you reach it, then ask the user whether to fi
 | K1 | `src/Headers/Vec2f.h` `normalized()` | Changes `*this` (`return {x /= len, y /= len}`) and isn't `const` | **fixed** (step 1.1) |
 | K2 | `src/Headers/Rect.h` `overlaps` | Touching rects count as overlapping | **intended, keep** |
 | K3 | `src/GameSpecific/MapGen/cellularAutomata.cpp` | `rand() % 100 <= threshold` gives (threshold+1)% walls | open |
-| K4 | `src/Scene/EntityManager.cpp` `projectileHitDistSq` | The direction check only rejects vectors longer than unit length; shorter ones pass | open |
+| K4 | `src/Scene/EntityManager.cpp` `projectileHitDistSq` | The direction check only rejects vectors longer than unit length; shorter ones pass | **resolved, won't fix** (step 1.4): check removed, unit-vector precondition documented in the header; the only caller always passes (sin, cos) |
 | K5 | `src/Core/Logger.cpp` `~Logger` | `delete instancePtr` inside the destructor → double delete if it ever runs | open |
 | K6 | `src/GameSpecific/Game/SceneBuilder.cpp` `loadTextureVec` | Lexicographic key sort: `lv10` < `lv2` | open (not hit today: 8 levels) |
-| K7 | `src/GameSpecific/EntityControllers/PlayerBehaviorController.cpp` | Includes `<ncurses.h>` without using it | open (ask the user during step 1.7) |
+| K7 | `src/GameSpecific/EntityControllers/PlayerBehaviorController.cpp` | Includes `<ncurses.h>` without using it | **fixed** (step 1.7): include removed |
+| K8 | `src/Rendering/TextureMapper.cpp` `samepleNNonMask` | Indexes `_textureMask` with stride `_texWidth + 1`, but `GenerateTextureMask` stores it with stride `_texWidth` (no `'\n'` entries). `scaledMask` therefore reads the wrong cells below row 0 | **fixed** (step 1.2) |
+| K9 | `src/Rendering/RenderAssetManager.cpp` `scaledEntityTex` | Entity shading ignores `setDistanceShading(false)`: it always uses `shadingIndex(distance)`, so entities are shaded whenever thresholds are set, while walls respect the flag | **fixed** (step 1.5) |
+| K10 | `src/Scene/Camera.cpp` constructor | `_fov` is never initialized, so `fov()` / `fovDegrees()` before a setter call read an indeterminate value | **fixed** (step 1.5): fov is now a constructor argument; `SceneManager::setCameraFollow` defaults it to 90 deg |
+| K11 | `src/Scene/Camera.cpp` `setFovDegrees` | Warning condition uses `\|\|` (`< 2pi \|\| > -2pi`), which is always true, so every call logs a bogus "may be in radians" warning | **fixed** (step 1.5): the warning in `setFovDegrees` was removed |
+| K12 | `src/Scene/Entity.cpp` constructors / `src/Headers/Entity.h` | `_directionalSpeeds` is never initialized, so movement speeds are indeterminate until a setter is called (same class of bug as K10) | **fixed** (step 1.7): `_directionalSpeeds{}` |
 
 ---
 
 delete this file after everything is done
+
+---
+
+## Parked: `SeedStore` (do NOT implement unless the user specifically asks for it)
+
+<!-- Do not implement these steps unless the user explicitly asks for them. The user dropped
+SeedStore from the TextQuestCore refactor; the seed file code stays in TextQuestCore, and the
+seed behavior is covered by manual test 4.2 ("retry replays the same seed"). Skip these steps
+without asking, and don't list them as pending work. -->
+
+### - [ ] 2.3 Refactor: extract `SeedStore`
+
+- Move `TextQuestCore::loadLastSeed` / `saveSeed` into
+  `src/GameSpecific/Game/SeedStore.{h,cpp}`, which takes the file path in its constructor.
+  `TextQuestCore` holds one with `"last_seed.txt"`.
+
+### - [ ] 2.4 `SeedStore` tests (`tests/game/SeedStoreTest.cpp`)
+
+Use a temp file under `std::filesystem::temp_directory_path()`:
+- save→load round trip; missing file → nullopt; garbage or empty file → nullopt.

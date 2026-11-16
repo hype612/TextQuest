@@ -27,15 +27,15 @@ public:
   // generally you do not really want to do anything
   // with the whole texture at this point in the pipeline
   std::optional<std::reference_wrapper<const std::string>>
-  getWallTextureAt(int x, int y) const;
+  wallTextureAt(int x, int y) const;
 
   std::optional<std::reference_wrapper<const std::string>>
-  getWallTexForMapChar(const char &mapChar) const;
+  wallTexFor(const char &mapChar) const;
   // Main rendering functional
   // ShadingIdx version for distance based shading
-  std::string getWallTexColumnAt(int x, int y, int height, float hitpoint,
+  std::string wallTexColumnAt(int x, int y, int height, float hitpoint,
                                  int visibleTop, int visibleBot) const;
-  std::string getWallTexColumnAt(int x, int y, int height, float hitpoint,
+  std::string wallTexColumnAt(int x, int y, int height, float hitpoint,
                                  int visibleTop, int visibleBot,
                                  int shadingIdx) const;
 
@@ -49,7 +49,7 @@ public:
   // Map getters
   // =======================
 
-  const std::string &GetMap() const;
+  const std::string &map() const;
   int mapHeight() const;
   int mapWidth() const;
   bool isWall(int test_x, int test_y) const;

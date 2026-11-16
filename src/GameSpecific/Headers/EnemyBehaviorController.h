@@ -28,7 +28,7 @@ private:
   void patrol(Entity &self, vec2f &acc_intent, float delta);
   void chase(Entity &self, vec2f &acc_intent, float delta);
   void attack(Entity &self, float delta);
-  void shoot(Entity &, float delta);
+  void shoot(Entity &);
 
   enum class State { IDLE, CHASE, ATTACK };
   /*

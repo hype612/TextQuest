@@ -29,28 +29,28 @@ void MapManager::uploadWallTextureVecFor(const char &mapChar,
 // =======================
 
 std::optional<std::reference_wrapper<const std::string>>
-MapManager::getWallTextureAt(int x, int y) const {
+MapManager::wallTextureAt(int x, int y) const {
   if (isOutOfBounds(x, y)) {
     return std::nullopt;
   }
   char mapChar = _map[y * _mapWidth + x];
-  return getWallTexForMapChar(mapChar);
+  return wallTexFor(mapChar);
 }
 
 std::optional<std::reference_wrapper<const std::string>>
-MapManager::getWallTexForMapChar(const char &mapChar) const {
+MapManager::wallTexFor(const char &mapChar) const {
   if (_wallTexMappers.contains(mapChar))
-    return _wallTexMappers.at(mapChar).getTexture();
+    return _wallTexMappers.at(mapChar).texture();
   return std::nullopt;
 }
 
-std::string MapManager::getWallTexColumnAt(int x, int y, int height,
+std::string MapManager::wallTexColumnAt(int x, int y, int height,
                                            float hitpoint, int visibleTop,
                                            int visibleBot) const {
-  return getWallTexColumnAt(x, y, height, hitpoint, visibleTop, visibleBot, 0);
+  return wallTexColumnAt(x, y, height, hitpoint, visibleTop, visibleBot, 0);
 }
 
-std::string MapManager::getWallTexColumnAt(int x, int y, int height,
+std::string MapManager::wallTexColumnAt(int x, int y, int height,
                                            float hitpoint, int visibleTop,
                                            int visibleBot,
                                            int shadingIdx) const {
@@ -61,7 +61,7 @@ std::string MapManager::getWallTexColumnAt(int x, int y, int height,
     return std::string();
   }
   char mapChar = _map[y * _mapWidth + x];
-  return _wallTexMappers.at(mapChar).getTexColumnAt(
+  return _wallTexMappers.at(mapChar).texColumnAt(
       height, hitpoint, visibleTop, visibleBot, shadingIdx);
 }
 
@@ -80,7 +80,7 @@ void MapManager::uploadNewMap(const std::string &map, int newMapWidth,
 // Map getters
 // =======================
 
-const std::string &MapManager::GetMap() const { return _map; }
+const std::string &MapManager::map() const { return _map; }
 
 int MapManager::mapHeight() const { return _mapHeight; }
 int MapManager::mapWidth() const { return _mapWidth; }

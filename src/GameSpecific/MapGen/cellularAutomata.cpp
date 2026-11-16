@@ -5,8 +5,7 @@
 #include <utility>
 
 CellularAutomata::CellularAutomata(int min_wall_neighbor_c,
-                                   float noise_distribution,
-                                   const Rect &area)
+                                   float noise_distribution, const Rect &area)
     : _rect(area), _min_w_nb_c(min_wall_neighbor_c),
       _noise_threshold(static_cast<int>(noise_distribution * 100)),
       _prevGen(area.height, std::vector<Tile>(area.width)),
@@ -37,16 +36,6 @@ void CellularAutomata::advanceGeneration() {
       }
     }
   }
-}
-
-std::ostream &operator<<(std::ostream &os, const CellularAutomata &ca) {
-  for (const auto &row : ca._currGen) {
-    for (Tile t : row) {
-      os << (t == Tile::WALL ? '#' : '.');
-    }
-    os << '\n';
-  }
-  return os;
 }
 
 int CellularAutomata::countWallNeighbors(int x, int y) const {

@@ -59,24 +59,24 @@ float Entity::viewDistance() const { return _viewDistance; }
 float Entity::fov() const { return _fov; }
 const Transform &Entity::transform() const { return _transform; }
 float Entity::collisionCooldown() const { return _collisionCooldown; }
-std::string Entity::getTexture() const { return _texMapper.getTexture(); }
+std::string Entity::texture() const { return _texMapper.texture(); }
 
-const std::vector<int> &Entity::getTexMask() const {
-  return _texMapper.getMask();
+const std::vector<int> &Entity::texMask() const {
+  return _texMapper.mask();
 }
 
-std::string Entity::getTexColumnAt(int height, float hitpoint,
+std::string Entity::texColumnAt(int height, float hitpoint,
                                    int wallTop) const {
-  return getTexColumnAt(height, hitpoint, wallTop, 0);
+  return texColumnAt(height, hitpoint, wallTop, 0);
 }
 
-std::string Entity::getTexColumnAt(int height, float hitpoint, int wallTop,
+std::string Entity::texColumnAt(int height, float hitpoint, int wallTop,
                                    int shadingIdx) const {
-  return _texMapper.getTexColumnAt(height, hitpoint, wallTop, shadingIdx);
+  return _texMapper.texColumnAt(height, hitpoint, wallTop, shadingIdx);
 }
 
-std::vector<int> Entity::getMaskColumnAt(int height, float hitpoint) {
-  return _texMapper.getMaskColumnAt(height, hitpoint);
+std::vector<int> Entity::maskColumnAt(int height, float hitpoint) {
+  return _texMapper.maskColumnAt(height, hitpoint);
 }
 
 std::string Entity::scaledTex(unsigned int width, unsigned int height,

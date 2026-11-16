@@ -3,7 +3,6 @@
 #include "EntityAction.h"
 
 #include <cmath>
-#include <ncurses.h>
 #include <numbers>
 
 PlayerBehaviorController::PlayerBehaviorController(IInputHandler &input)

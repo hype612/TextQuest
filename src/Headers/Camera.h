@@ -6,7 +6,7 @@
 
 class Camera {
 public:
-  Camera(const Transform &follow);
+  Camera(const Transform &follow, float fov);
   float fov() const;
   float fovDegrees() const;
   const Transform &follow() const;

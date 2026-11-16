@@ -1,13 +1,11 @@
-#ifndef ASCIIVERSE_H
-#define ASCIIVERSE_H
+#ifndef ENGINECORE_H
+#define ENGINECORE_H
 
 #include "IInputHandler.h"
 #include "IRenderer.h"
 #include "RenderAssetManager.h"
 #include "SceneManager.h"
 #include "UIManager.h"
-#include "WindowsInputHandler.h"
-#include "WindowsRenderer.h"
 #include <functional>
 #include <memory>
 #include <optional>
@@ -15,7 +13,9 @@
 
 class GameEngine {
 public:
-  GameEngine();
+ 
+  GameEngine(std::unique_ptr<IRenderer> renderer,
+                       std::unique_ptr<IInputHandler> inputhandler);
   void run_game();
   // Scene-less frame loop for menus: polls input, calls `onFrame`, flushes the
   // UI overlays and renders. Returns when `onFrame` returns false.
@@ -39,6 +39,7 @@ public:
   // delta time in seconds.
   void setOnFrame(std::function<void(float)> callback);
 
+  GameEngine() = delete;
   GameEngine(const GameEngine &g) = delete;
   GameEngine &operator=(const GameEngine &) = delete;
   GameEngine(GameEngine &) = delete;
@@ -66,12 +67,12 @@ private:
   bool _engineRunning = false;
   bool _sceneOverFired = false;
 
-  IRenderer *_renderer;
-  IInputHandler *_inputHandler;
+  std::unique_ptr<IRenderer> _renderer;
+  std::unique_ptr<IInputHandler> _inputHandler;
   char *screen = nullptr; // allocated in run_game
   std::optional<RenderAssetManager> _renderAssetManager;
-  UIManager *_uimanager;
+  std::unique_ptr<UIManager> _uimanager;
   std::vector<float> _zBuffer;
 };
 
-#endif // ASCIIVERSE_H
+#endif // ENGINECORE_H
