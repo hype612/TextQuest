@@ -11,12 +11,12 @@
 namespace {
 
 // The parameters SceneBuilder::build uses.
-constexpr Rect kArea{0, 0, 50, 50};
-constexpr part_params kParams{.3f, .7f, 10, 10, 20, 20};
-constexpr int kMinWallNeighbors = 5;
-constexpr float kNoise = .35f;
-constexpr float kEnemyDensity = .02f;
-constexpr int kSeedCount = 200;
+constexpr Rect area{0, 0, 50, 50};
+constexpr part_params params{.3f, .7f, 10, 10, 20, 20};
+constexpr int minWallNeighbors = 5;
+constexpr float noise = .35f;
+constexpr float enemyDensity = .02f;
+constexpr int seedCount = 200;
 
 using Grid = std::vector<std::vector<Tile>>;
 
@@ -74,16 +74,16 @@ vec2f playerSpawn(const MapGenerator &mg) {
 } // namespace
 
 TEST(MapGenerator, BorderIsAllWall) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
     // Act
-    MapGenerator mg(kArea, kParams, kMinWallNeighbors, kNoise);
+    MapGenerator mg(area, params, minWallNeighbors, noise);
     const Grid &map = mg.map();
     // Assert
-    const int h = static_cast<int>(kArea.height);
-    const int w = static_cast<int>(kArea.width);
+    const int h = static_cast<int>(area.height);
+    const int w = static_cast<int>(area.width);
     ASSERT_EQ(static_cast<int>(map.size()), h);
     for (int x = 0; x < w; ++x) {
       EXPECT_EQ(map[0][x], Tile::WALL) << "top, x=" << x;
@@ -97,12 +97,12 @@ TEST(MapGenerator, BorderIsAllWall) {
 }
 
 TEST(MapGenerator, EveryFloorCellIsReachableFromThePlayerSpawn) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
-    MapGenerator mg(kArea, kParams, kMinWallNeighbors, kNoise);
-    mg.generateSpawnPoints(kEnemyDensity, 1);
+    MapGenerator mg(area, params, minWallNeighbors, noise);
+    mg.generateSpawnPoints(enemyDensity, 1);
     vec2f spawn = playerSpawn(mg);
     ASSERT_TRUE(isFloorAt(mg.map(), spawn));
     // Act
@@ -114,13 +114,13 @@ TEST(MapGenerator, EveryFloorCellIsReachableFromThePlayerSpawn) {
 }
 
 TEST(MapGenerator, SpawnPointsHaveOnePlayerAtMostOneBossAndLieOnFloor) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
-    MapGenerator mg(kArea, kParams, kMinWallNeighbors, kNoise);
+    MapGenerator mg(area, params, minWallNeighbors, noise);
     // Act
-    mg.generateSpawnPoints(kEnemyDensity, 1);
+    mg.generateSpawnPoints(enemyDensity, 1);
     // Assert
     int players = 0, bosses = 0;
     for (const SpawnPoint &sp : mg.spawnPoints()) {
@@ -135,12 +135,12 @@ TEST(MapGenerator, SpawnPointsHaveOnePlayerAtMostOneBossAndLieOnFloor) {
 }
 
 TEST(MapGenerator, PatrolPointsLieOnFloor) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
-    MapGenerator mg(kArea, kParams, kMinWallNeighbors, kNoise);
-    mg.generateSpawnPoints(kEnemyDensity, 1);
+    MapGenerator mg(area, params, minWallNeighbors, noise);
+    mg.generateSpawnPoints(enemyDensity, 1);
     // Act
     std::vector<vec2f> patrol =
         mg.generatePatrolPoints(playerSpawn(mg), 3);
@@ -151,15 +151,15 @@ TEST(MapGenerator, PatrolPointsLieOnFloor) {
 }
 
 TEST(MapGenerator, SameSeedGivesIdenticalMapAndSpawns) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange + Act
     srand(seed);
-    MapGenerator a(kArea, kParams, kMinWallNeighbors, kNoise);
-    a.generateSpawnPoints(kEnemyDensity, 1);
+    MapGenerator a(area, params, minWallNeighbors, noise);
+    a.generateSpawnPoints(enemyDensity, 1);
     srand(seed);
-    MapGenerator b(kArea, kParams, kMinWallNeighbors, kNoise);
-    b.generateSpawnPoints(kEnemyDensity, 1);
+    MapGenerator b(area, params, minWallNeighbors, noise);
+    b.generateSpawnPoints(enemyDensity, 1);
     // Assert
     EXPECT_TRUE(a.map() == b.map());
     ASSERT_EQ(a.spawnPoints().size(), b.spawnPoints().size());

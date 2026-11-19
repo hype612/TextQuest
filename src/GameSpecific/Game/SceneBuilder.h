@@ -24,13 +24,16 @@ public:
   struct BuiltScene {
     std::shared_ptr<SceneManager> scene;
     PlayerBehaviorController *playerCtrl;
-    EnemyBehaviorController *enemyCtrl;
+    EnemyBehaviorController *enemyCtrl; // null if no boss spawned
   };
 
   // `textureRoot` is the directory that holds one subdirectory per texture.
   SceneBuilder(IInputHandler &input, std::string textureRoot);
 
-  BuiltScene build(unsigned int seed, const Difficulty &difficulty);
+  // `bossCount` is the number of boss rooms to ask the map generator for. With
+  // 0 no boss spawns and `BuiltScene::enemyCtrl` is null.
+  BuiltScene build(unsigned int seed, const Difficulty &difficulty,
+                   int bossCount);
 
   int playerMaxHp() const { return _playerMaxHp; }
 

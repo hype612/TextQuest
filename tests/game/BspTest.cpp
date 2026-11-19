@@ -9,9 +9,9 @@
 namespace {
 
 // The parameters SceneBuilder::build passes to MapGenerator.
-constexpr part_params kParams{.3f, .7f, 10, 10, 20, 20};
-constexpr Rect kArea{0, 0, 50, 50};
-constexpr int kSeedCount = 100;
+constexpr part_params params{.3f, .7f, 10, 10, 20, 20};
+constexpr Rect area{0, 0, 50, 50};
+constexpr int seedCount = 100;
 
 void collectLeaves(const BspNode &node, std::vector<Rect> &leaves) {
   if (node.is_leaf()) {
@@ -44,23 +44,23 @@ bool interiorsOverlap(const Rect &a, const Rect &b) {
 } // namespace
 
 TEST(BspNode, EveryChildLiesInsideItsParent) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
     // Act
-    BspNode root(kArea, nullptr, kParams);
+    BspNode root(area, nullptr, params);
     // Assert
     EXPECT_TRUE(childrenInsideParents(root));
   }
 }
 
 TEST(BspNode, LeafAreasAddUpToTheParentArea) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
-    BspNode root(kArea, nullptr, kParams);
+    BspNode root(area, nullptr, params);
     // Act
     std::vector<Rect> leaves;
     collectLeaves(root, leaves);
@@ -68,16 +68,16 @@ TEST(BspNode, LeafAreasAddUpToTheParentArea) {
     for (const Rect &r : leaves)
       total += static_cast<unsigned long>(r.width) * r.height;
     // Assert
-    EXPECT_EQ(total, static_cast<unsigned long>(kArea.width) * kArea.height);
+    EXPECT_EQ(total, static_cast<unsigned long>(area.width) * area.height);
   }
 }
 
 TEST(BspNode, LeavesDoNotOverlap) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
-    BspNode root(kArea, nullptr, kParams);
+    BspNode root(area, nullptr, params);
     std::vector<Rect> leaves;
     collectLeaves(root, leaves);
     // Act + Assert
@@ -89,18 +89,18 @@ TEST(BspNode, LeavesDoNotOverlap) {
 }
 
 TEST(BspNode, LeavesRespectTheMinimumSize) {
-  for (int seed = 0; seed < kSeedCount; ++seed) {
+  for (int seed = 0; seed < seedCount; ++seed) {
     SCOPED_TRACE(seed);
     // Arrange
     srand(seed);
-    BspNode root(kArea, nullptr, kParams);
+    BspNode root(area, nullptr, params);
     // Act
     std::vector<Rect> leaves;
     collectLeaves(root, leaves);
     // Assert
     for (const Rect &r : leaves) {
-      EXPECT_GE(r.width, static_cast<unsigned>(kParams.min_width));
-      EXPECT_GE(r.height, static_cast<unsigned>(kParams.min_height));
+      EXPECT_GE(r.width, static_cast<unsigned>(params.min_width));
+      EXPECT_GE(r.height, static_cast<unsigned>(params.min_height));
     }
   }
 }
@@ -109,7 +109,7 @@ TEST(BspNode, AreaWithinMaxSizeIsNotSplit) {
   // Arrange: 20x20 is not larger than max_width/max_height
   srand(0);
   // Act
-  BspNode root(Rect{0, 0, 20, 20}, nullptr, kParams);
+  BspNode root(Rect{0, 0, 20, 20}, nullptr, params);
   // Assert
   EXPECT_TRUE(root.is_leaf());
 }

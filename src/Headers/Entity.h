@@ -47,14 +47,14 @@ public:
   float collisionCooldown() const;
 
   std::string texture() const;
-  std::string texColumnAt(int height, float hitpoint, int wallTop) const;
-  std::string texColumnAt(int height, float hitpoint, int wallTop,
-                             int shadingIdx) const;
-  std::vector<int> maskColumnAt(int height, float hitpoint);
-  const std::vector<int> &texMask() const;
+  // One texture column scaled to `height` rows; only the rows
+  // [visibleTop, visibleBot) are returned. Same as TextureMapper::texColumnAt.
+  std::string texColumnAt(int height, float hitpoint, int visibleTop,
+                          int visibleBot) const;
+  std::string texColumnAt(int height, float hitpoint, int visibleTop,
+                          int visibleBot, int shadingIdx) const;
   std::string scaledTex(unsigned int width, unsigned int height,
                         int shadingIdx) const;
-  std::vector<int> scaledMask(unsigned int width, unsigned int height) const;
 
   int health() const;
   bool shooting() const;
@@ -69,7 +69,6 @@ public:
   // Setters
   // =============
 
-  void move(float delta, EntityAction dir);
   void setID(int id);
   // makes the entity adoptable by another EntityManager
   void clearID();

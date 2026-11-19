@@ -10,8 +10,8 @@
 
 namespace {
 
-constexpr float kDt = 0.25f; // above Entity's 0.2 s collision-hook cooldown
-constexpr float kHalfPi = 1.5707964f;
+constexpr float dt = 0.25f; // above Entity's 0.2 s collision-hook cooldown
+constexpr float halfPi = 1.5707964f;
 
 // Adds the entity to the scene and returns its ID.
 int add(SceneManager &scene, Entity e) {
@@ -71,7 +71,7 @@ TEST(EntityManager, FreeMoveIsApplied) {
   int id = add(scene, makeEntity({2.5f, 2.5f}, 0.f, s));
   s.intents.push_back({3.5f, 2.5f});
 
-  scene.process(kDt);
+  scene.process(dt);
 
   EXPECT_EQ(scene.entityAtId(id).transform().position, (vec2f{3.5f, 2.5f}));
   EXPECT_TRUE(s.collisions.empty());
@@ -85,7 +85,7 @@ TEST(EntityManager, DiagonalMoveIntoWallSlidesAlongIt) {
   // x is free, y would enter the top wall (row 0)
   s.intents.push_back({4.5f, 0.5f});
 
-  scene.process(kDt);
+  scene.process(dt);
 
   EXPECT_EQ(scene.entityAtId(id).transform().position, (vec2f{4.5f, 1.5f}));
   EXPECT_EQ(s.collisions, (std::vector<Collidable>{Collidable::WALL}));
@@ -99,7 +99,7 @@ TEST(EntityManager, EntitiesCloserThanTheirRadiiAreBlockedAndBothNotified) {
   int b = add(scene, makeEntity({3.3f, 2.5f}, 0.f, sb));
   sa.intents.push_back({3.0f, 2.5f}); // would end 0.3 from b, radii sum 0.4
 
-  scene.process(kDt);
+  scene.process(dt);
 
   EXPECT_EQ(scene.entityAtId(a).transform().position, (vec2f{2.5f, 2.5f}));
   EXPECT_EQ(scene.entityAtId(b).transform().position, (vec2f{3.3f, 2.5f}));
@@ -119,7 +119,7 @@ TEST(EntityManager, DeadEnemyIsMovedToMinusOne) {
   dead.hp = 0;
   int id = add(scene, makeEntity({2.5f, 2.5f}, 0.f, s, dead));
 
-  scene.process(kDt);
+  scene.process(dt);
 
   EXPECT_EQ(scene.entityAtId(id).transform().position, (vec2f{-1.f, -1.f}));
   EXPECT_FALSE(scene.sceneOver());
@@ -134,7 +134,7 @@ TEST(EntityManager, DeadPlayerEndsTheScene) {
   dead.isPlayer = true;
   add(scene, makeEntity({2.5f, 2.5f}, 0.f, s, dead));
 
-  scene.process(kDt);
+  scene.process(dt);
 
   EXPECT_TRUE(scene.sceneOver());
   EXPECT_FALSE(scene.playerWon());
@@ -152,7 +152,7 @@ struct Corridor {
   int shooter;
   explicit Corridor(const MapData &map) {
     loadMap(scene, map);
-    shooter = add(scene, makeEntity({1.5f, 1.5f}, kHalfPi, shooterScript));
+    shooter = add(scene, makeEntity({1.5f, 1.5f}, halfPi, shooterScript));
     scene.entityAtId(shooter).setShooting(true);
   }
 };
@@ -170,7 +170,7 @@ TEST(EntityManager, ShotHitsOnlyTheClosestEntityOnTheRay) {
   add(c.scene, makeEntity({5.5f, 1.5f}, 0.f, near));
   add(c.scene, makeEntity({9.5f, 1.5f}, 0.f, far));
 
-  c.scene.process(kDt);
+  c.scene.process(dt);
 
   EXPECT_EQ(near.hitByIds, (std::vector<int>{c.shooter}));
   EXPECT_TRUE(far.hitByIds.empty());
@@ -183,7 +183,7 @@ TEST(EntityManager, ShotDoesNotPassThroughAWall) {
   Corridor c(m);
   add(c.scene, makeEntity({8.5f, 1.5f}, 0.f, target));
 
-  c.scene.process(kDt);
+  c.scene.process(dt);
 
   EXPECT_TRUE(target.hitByIds.empty());
 }
@@ -195,8 +195,8 @@ TEST(EntityManager, ShotDoesNotReachBeyondAboutTwentyUnits) {
   Corridor d(corridor(40));
   add(d.scene, makeEntity({30.5f, 1.5f}, 0.f, outOfRange));
 
-  c.scene.process(kDt);
-  d.scene.process(kDt);
+  c.scene.process(dt);
+  d.scene.process(dt);
 
   EXPECT_EQ(inRange.hitByIds.size(), 1u);
   EXPECT_TRUE(outOfRange.hitByIds.empty());
@@ -205,7 +205,7 @@ TEST(EntityManager, ShotDoesNotReachBeyondAboutTwentyUnits) {
 TEST(EntityManager, ShooterNeverHitsItself) {
   Corridor c(corridor(10));
 
-  c.scene.process(kDt);
+  c.scene.process(dt);
 
   EXPECT_TRUE(c.shooterScript.hitByIds.empty());
 }
@@ -233,7 +233,7 @@ struct Lookout {
 TEST(EntityManager, TargetInFovAndRangeWithClearLineIsVisible) {
   Lookout l({5.5f, 8.5f});
 
-  l.scene.process(kDt);
+  l.scene.process(dt);
 
   EXPECT_EQ(l.observer.visibleIds, (std::vector<int>{1}));
 }
@@ -242,8 +242,8 @@ TEST(EntityManager, TargetOutsideTheFovIsNotVisible) {
   Lookout behind({5.5f, 3.5f});
   Lookout side({8.5f, 5.5f});
 
-  behind.scene.process(kDt);
-  side.scene.process(kDt);
+  behind.scene.process(dt);
+  side.scene.process(dt);
 
   EXPECT_TRUE(behind.observer.visibleIds.empty());
   EXPECT_TRUE(side.observer.visibleIds.empty());
@@ -252,7 +252,7 @@ TEST(EntityManager, TargetOutsideTheFovIsNotVisible) {
 TEST(EntityManager, TargetBeyondTheViewDistanceIsNotVisible) {
   Lookout l({5.5f, 10.5f}, 3.f);
 
-  l.scene.process(kDt);
+  l.scene.process(dt);
 
   EXPECT_TRUE(l.observer.visibleIds.empty());
 }
@@ -262,7 +262,7 @@ TEST(EntityManager, TargetBehindAWallIsNotVisible) {
   m.map[7 * m.w + 5] = '#'; // between (5.5,5.5) and (5.5,9.5)
   Lookout l({5.5f, 9.5f}, 10.f, m);
 
-  l.scene.process(kDt);
+  l.scene.process(dt);
 
   EXPECT_TRUE(l.observer.visibleIds.empty());
 }

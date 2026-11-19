@@ -33,8 +33,6 @@ public:
   // ================================
   std::string scaledTexOfEntity(int entityId, unsigned int width,
                                 unsigned int height, int shadingIdx) const;
-  std::vector<int> scaledMaskOfEntity(int entityId, unsigned int width,
-                                      unsigned int height) const;
   //  returns ascending
   std::vector<EntityDistance>
   entitiesSortedByDistanceTo(const vec2f &target) const;

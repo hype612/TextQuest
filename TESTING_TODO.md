@@ -156,7 +156,7 @@ Only what several test files need:
     joined with `'\n'`, and width = index of the first `'\n'`.
   - `makeMap(std::vector<std::string> rows)` → `{std::string map, int w, int h}`, to set up a
     real `SceneManager`.
-- `tests/fixtures/Textures/{wall,tnt,ghoul,demon}/<name>lv0.txt … lv7.txt`: 4×4 textures. Each
+- `tests/fixtures/Textures/{wall,tnt,FeralGhoul,Cyberdemon}/<name>lv0.txt … lv7.txt` (the directories carry the names `TextQuestCore` loads; the content is placeholder digits, nothing from `Resources/`): 4×4 textures. Each
   shading level gets a distinct character (`'0'`…`'7'`) so tests can tell which level was
   used. Same layout as `Resources/Textures/`.
 - Acceptance: the support code compiles, and the sanity tests use at least `FakeRenderer` and
@@ -335,7 +335,7 @@ Decided with the user: the game owns the loop, so the engine needs no callbacks.
 - Removed from the engine: `run_game`, `runMenu`, `setOnFrame`, `setOnSceneOver`,
   `setPostSceneOver`, `_engineRunning`, `_sceneOverFired` and the hard-coded `x` key.
 - The "no camera / no map" check moved into `applyPendingScene` (throws `std::runtime_error`
-  / `std::logic_error` at the next `update`). The screen buffer is allocated in the constructor.
+  at the next `update`, for both a missing camera and a missing map). The screen buffer is allocated in the constructor.
 - `TextQuestCore::gameLoop` owns the clock, the HUD refresh, the once-per-scene end screen
   (`_endShown`), `r` retry and `x` quit. `Menus::showStart` / `showDifficulty` run their own
   `update(0)` / `render(0)` loops.
@@ -357,20 +357,23 @@ Decided with the user: the game owns the loop, so the engine needs no callbacks.
 
 ## Phase 3: integration tests (integrációs tesztek)
 
-### - [ ] 3.1 `SceneBuilder` (`tests/game/SceneBuilderTest.cpp`)
+### - [x] 3.1 `SceneBuilder` (`tests/game/SceneBuilderTest.cpp`)
 
 Builder + map generator + entities + texture loading together. Construct it with
 `ScriptedInput` and `textureRoot = "tests/fixtures/Textures/"`, and register `"ghoul"` and
 `"demon"` archetypes made from `loadTextureVec`, as `TextQuestCore` does.
 - `registerEnemyArchetype` with a duplicate key throws `std::invalid_argument`.
 - `loadTextureVec` returns 8 variants, lv0 first.
-- `build(seed, NORMAL)`: entity 0 is the player with 100 HP; the camera follows entity 0;
-  `enemyCtrl` is non-null exactly when a boss spawned; the map is 50×50.
+- `build(seed, NORMAL, bossCount)` (`bossCount` is a parameter, `TextQuestCore` passes 1): entity 0
+  is the player with 100 HP; the camera follows entity 0; `enemyCtrl` is non-null exactly when a
+  boss spawned (1 boss room → one boss, 0 → none); the map is 50×50.
+- `build` without the archetypes registered throws `std::out_of_range`; `loadTextureVec` of a
+  missing directory throws `std::filesystem::filesystem_error`.
 - The same seed with HARD gives enemies 1.5× NORMAL HP.
 - `build(seed)` twice gives the same map string and the same entity positions.
 - Setting the health of every enemy to 0 → `process` → `playerWon()`.
 
-### - [ ] 3.2 Engine frame (`tests/engine/GameEngineTest.cpp`)
+### - [x] 3.2 Engine frame (`tests/engine/GameEngineTest.cpp`)
 
 `GameEngine` + `SceneManager` + `UIManager` with `FakeRenderer` + `ScriptedInput`. The callbacks
 and the `x` key no longer exist in the engine; the game loop is covered by 4.1 and 4.2.
@@ -379,8 +382,9 @@ and the `x` key no longer exist in the engine; the game loop is covered by 4.1 a
   `OverwriteBuffer`).
 - `setScene` takes effect at the next `update`: before it, `render` draws no scene; after it,
   `render` calls `OverwriteBuffer` once per frame.
-- A scene without a camera makes the next `update` throw `std::runtime_error`; without a map,
-  `std::logic_error`.
+- A scene without a camera or without a map makes the next `update` throw `std::runtime_error`.
+- `sceneMan()` throws `std::logic_error` while no scene is active.
+- `update` polls the input once per frame; applying a scene resets the input state once.
 - `update(dt)` processes the scene with that `dt` (e.g. a `ScriptedController` entity moves by
   speed * dt).
 - Once the scene is over, `update` no longer processes it (positions stay) and `render` no
@@ -401,7 +405,7 @@ the fixture textures:
 
 ## Phase 4: system and acceptance tests (rendszer- és elfogadási tesztek)
 
-### - [ ] 4.1 Headless scripted playthrough (`tests/game/PlaythroughTest.cpp`), system test
+### - [x] 4.1 Headless scripted playthrough (`tests/game/PlaythroughTest.cpp`), system test
 
 - `SceneBuilder` with the fixtures, `build(42, NORMAL)`, and a `GameEngine` with `FakeRenderer`
   + `ScriptedInput`.
@@ -436,7 +440,7 @@ Leave the "Actual result" and "Pass/Fail" columns empty for the user to fill in.
 
 ## Phase 5: results and evaluation (eredmények és kiértékelés)
 
-### - [ ] 5.1 Coverage (`make coverage`)
+### - [x] 5.1 Coverage (`make coverage`)
 
 - Needs `gcovr`, which is not installed. Ask the user to install it (`sudo pacman -S gcovr`, or
   `pipx install gcovr`). Don't install it yourself.
@@ -446,6 +450,18 @@ Leave the "Actual result" and "Pass/Fail" columns empty for the user to fill in.
   `Windows*`/`NCurses*` files and `src/TextQuest.cpp`.
 - Show the summary to the user. The target is about 80% line coverage on engine logic. Don't
   write filler tests just to reach the number; list the uncovered parts instead.
+- Done on top of the plan, to reach a 90% line coverage target (set by the user): tests for
+  `GameHud` (`tests/game/GameHudTest.cpp`), `Menus` (`tests/game/MenusTest.cpp`) and the whole
+  `TextQuestCore::run` flow (`tests/game/TextQuestCoreTest.cpp`, with a temp seed file and the
+  fixture textures; `TextQuestCore` now takes the texture root and seed file as constructor
+  arguments). Dead code found by the coverage run was removed (the `TextureMapper` repeating
+  scaling, the whole texture mask chain, `Entity::move`). Result (latest `make coverage`, `src/` only, the
+  Notcurses renderer/input and `main` excluded): lines 90.9% (1825/2007), functions 94.3%
+  (279/296), branches 84.0% (1413/1683) with gcov's compiler-generated exception branches left
+  out, 60.9% (1418/2328) with them counted (`--exclude-throw-branches`; the Makefile prints both).
+  `make coverage` also writes `build-coverage/coverage/summary.md` (totals) and `coverage.md`
+  (per file) for the thesis. The branch count moves by one between runs because the
+  `TextQuestCore` new-game test uses a time-based seed. Update the numbers after 2.7/3.3.
 
 ### - [ ] 5.2 Test report (`tests/TEST_REPORT.md`)
 
@@ -508,10 +524,10 @@ Pin each one down with a test when you reach it, then ask the user whether to fi
 | K13 | `src/GameSpecific/MapGen/bsp_node.cpp` `BspNode` | `min_width` / `min_height` only gated *whether* a node splits, not the size of the children, so leaves were as small as 3x3 (715 leaves under min 10 across seeds 0..99) | **fixed** (step 1.11): the `BspNode` constructor draws the split axis first and only calls `partition` if that axis can be split without a child below the minimum; otherwise the node is a leaf. `partition` is now private. Generated maps change for every seed |
 | K14 | `src/GameSpecific/MapGen/MapGenerator.cpp` `connectSubtree` | A leaf regenerated because it had no floor was written into `_map` without re-applying `enforceBorder`, so floor could appear on the map border. Not hit in seeds 0..199 | **fixed** (step 1.12): `enforceBorder()` is called inside the regeneration loop. Not covered by a test (the path cannot be forced yet) |
 | K12 | `src/Scene/Entity.cpp` constructors / `src/Headers/Entity.h` | `_directionalSpeeds` is never initialized, so movement speeds are indeterminate until a setter is called (same class of bug as K10) | **fixed** (step 1.7): `_directionalSpeeds{}` |
+| K15 | `src/Scene/Entity.cpp` `texColumnAt` | Both overloads forwarded to the wrong `TextureMapper` overload: the shading index landed in the `visibleBot` slot (4-argument call) and the 3-argument one passed `visibleBot = 0`, so the column was empty or the wrong variant. The wrapper had no `visibleBot` parameter at all. Unused by the game today | **fixed** (step 5.1): the wrapper now takes `visibleTop`, `visibleBot` and an optional `shadingIdx` like `TextureMapper::texColumnAt`. Still not used by the game |
 
 ---
 
-delete this file after everything is done
 
 ---
 
