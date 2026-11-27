@@ -146,7 +146,8 @@ SceneBuilder::readTextureDir(const std::string &dir) const {
 }
 
 SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
-                                             const Difficulty &difficulty) {
+                                             const Difficulty &difficulty,
+                                             int bossCount) {
   Logger *l = Logger::GetInstance();
   auto scene = std::make_shared<SceneManager>();
   SceneManager &sceneMan = *scene;
@@ -169,8 +170,7 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
   sceneMan.initializeNewMap(map, 50, 50);
   l->log("map inited", LogType::CORE, LogLevel::INFO);
 
-  mg.generateSpawnPoints(difficulty.enemyDensity,
-                         /*boss_room_count=*/1);
+  mg.generateSpawnPoints(difficulty.enemyDensity, bossCount);
   vec2f playerSpawn{-1.f, -1.f};
   for (const SpawnPoint &sp : mg.spawnPoints())
     if (sp.type == SpawnType::PLAYER)

@@ -6,9 +6,11 @@
 #include <string>
 #include <vector>
 
-TextQuestCore::TextQuestCore(GameEngine &ge)
+TextQuestCore::TextQuestCore(GameEngine &ge, std::string textureRoot,
+                             std::string seedFile)
     : _ge(ge), _ui(ge.uiMan()), _input(ge.inputHandler()),
-      _builder(_input, "Resources/Textures/"), _menus(_ge, _ui, _input) {
+      _seedFile(std::move(seedFile)),
+      _builder(_input, std::move(textureRoot)), _menus(_ge, _ui, _input) {
   _ge.enableDistanceShading(true);
   std::vector<float> shadingThresholds;
   for (int i = 1; i < 8; i++)
@@ -49,7 +51,7 @@ void TextQuestCore::run() {
 }
 
 std::optional<unsigned int> TextQuestCore::loadLastSeed() const {
-  std::ifstream file(seedFile);
+  std::ifstream file(_seedFile);
   unsigned int seed;
   if (file >> seed)
     return seed;
@@ -57,11 +59,11 @@ std::optional<unsigned int> TextQuestCore::loadLastSeed() const {
 }
 
 void TextQuestCore::saveSeed(unsigned int seed) const {
-  std::ofstream file(seedFile);
+  std::ofstream file(_seedFile);
   file << seed << '\n';
   if (!file)
-    Logger::GetInstance()->log(std::string("could not write ") + seedFile,
-                               LogType::CORE, LogLevel::WARNING);
+    Logger::GetInstance()->log("could not write " + _seedFile, LogType::CORE,
+                               LogLevel::WARNING);
 }
 
 void TextQuestCore::startScene() {
@@ -69,7 +71,8 @@ void TextQuestCore::startScene() {
   _hud.reset();
   _menus.hideEnd();
   _ui.clear();
-  SceneBuilder::BuiltScene built = _builder.build(_seed, _chosenDifficulty);
+  SceneBuilder::BuiltScene built =
+      _builder.build(_seed, _chosenDifficulty, /*bossCount=*/1);
   _hud = std::make_unique<GameHud>(_ui, _ge.screenSize(), built,
                                    _builder.playerMaxHp());
   _ge.setScene(built.scene);
@@ -80,7 +83,6 @@ void TextQuestCore::gameLoop() {
   while (true) {
     auto now = std::chrono::steady_clock::now();
     float dt = std::chrono::duration<float>(now - previous).count();
-    previous = now;
 
     _ge.update(dt);
     if (_input.rawKeyPressed('x'))
@@ -95,5 +97,6 @@ void TextQuestCore::gameLoop() {
       startScene();
     }
     _ge.render(dt);
+    previous = now;
   }
 }

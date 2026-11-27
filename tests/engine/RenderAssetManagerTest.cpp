@@ -37,7 +37,7 @@ char entityChar(const RenderAssetManager &assets, float distance) {
 
 // With thresholds {2,4,6}: the variant index is the number of thresholds
 // that are <= the distance.
-const std::vector<std::pair<float, char>> kShadingTable = {
+const std::vector<std::pair<float, char>> shadingTable = {
     {0.f, '0'},   {1.99f, '0'}, {2.f, '1'}, {3.99f, '1'},
     {4.f, '2'},   {5.99f, '2'}, {6.f, '3'}, {100.f, '3'}};
 
@@ -61,7 +61,7 @@ TEST(RenderAssetManager, WallColumnVariantFollowsTheThresholds) {
   assets.setDistanceShadingThresholds({2.f, 4.f, 6.f});
   assets.setDistanceShading(true);
 
-  for (auto [distance, expected] : kShadingTable) {
+  for (auto [distance, expected] : shadingTable) {
     SCOPED_TRACE(distance);
     EXPECT_EQ(wallChar(assets, distance), expected);
   }
@@ -88,7 +88,7 @@ TEST(RenderAssetManager, EntityTextureVariantFollowsTheThresholds) {
   assets.setDistanceShadingThresholds({2.f, 4.f, 6.f});
   assets.setDistanceShading(true);
 
-  for (auto [distance, expected] : kShadingTable) {
+  for (auto [distance, expected] : shadingTable) {
     SCOPED_TRACE(distance);
     EXPECT_EQ(entityChar(assets, distance), expected);
   }

@@ -17,7 +17,7 @@
 
 namespace {
 
-constexpr float kPi = std::numbers::pi_v<float>;
+constexpr float pi = std::numbers::pi_v<float>;
 
 class PresenterTest : public ::testing::Test {
 protected:
@@ -125,7 +125,7 @@ TEST_F(MinimapTest, ArrowPointsWhereThePlayerFaces) {
   MinimapPresenter map(ui, handle, scene, player);
 
   const std::vector<std::pair<float, char>> cases = {
-      {0.f, '^'}, {kPi / 2.f, '>'}, {kPi, 'v'}, {3.f * kPi / 2.f, '<'}};
+      {0.f, '^'}, {pi / 2.f, '>'}, {pi, 'v'}, {3.f * pi / 2.f, '<'}};
   for (auto [angle, arrow] : cases) {
     SCOPED_TRACE(angle);
     player.angle = angle;

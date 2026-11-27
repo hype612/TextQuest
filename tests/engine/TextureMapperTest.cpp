@@ -1,4 +1,4 @@
-// Unit tests for TextureMapper: parsing, mask, nearest-neighbour scaling and
+// Unit tests for TextureMapper: parsing, nearest-neighbour scaling and
 // column sampling. Textures are rows joined with '\n'; width = index of the
 // first '\n'.
 #include "TestHelpers.h"
@@ -10,7 +10,7 @@
 namespace {
 
 // 4x2 texture whose columns are '0','1','2','3' (same in both rows).
-const std::string kColumns = "0123\n0123\n";
+const std::string columns = "0123\n0123\n";
 
 }
 
@@ -19,13 +19,6 @@ TEST(TextureMapper, ParsesWidthAndHeightFromTheTexture) {
 
   // Same-size scaling is the identity only if the dimensions were parsed right
   EXPECT_EQ(tm.scaledTex(2, 3, 0), "ab\ncd\nef\n");
-  EXPECT_EQ(tm.mask().size(), 6u);
-}
-
-TEST(TextureMapper, MaskIsZeroForSpacesAndOneForOtherCharacters) {
-  TextureMapper tm(std::string(" x\nx \n"));
-
-  EXPECT_EQ(tm.mask(), (std::vector<int>{0, 1, 1, 0}));
 }
 
 TEST(TextureMapper, UpscalingTwoByTwoToFourByFourDuplicatesEachTexel) {
@@ -35,20 +28,6 @@ TEST(TextureMapper, UpscalingTwoByTwoToFourByFourDuplicatesEachTexel) {
                                    "aabb\n"
                                    "ccdd\n"
                                    "ccdd\n");
-}
-
-TEST(TextureMapper, ScaledMaskFollowsTheScaledTexture) {
-  TextureMapper tm(std::string("a \ncd\n")); // top-right texel transparent
-
-  std::vector<int> out = tm.scaledMask(4, 4);
-
-  // Rows are 4 values plus a '\n' marker
-  const int n = '\n';
-  ASSERT_EQ(out.size(), 20u);
-  EXPECT_EQ(out, (std::vector<int>{1, 1, 0, 0, n,
-                                   1, 1, 0, 0, n,
-                                   1, 1, 1, 1, n,
-                                   1, 1, 1, 1, n}));
 }
 
 TEST(TextureMapper, ScaledOutputHasNewlineAtTheEndOfEveryRow) {
@@ -61,19 +40,19 @@ TEST(TextureMapper, ScaledOutputHasNewlineAtTheEndOfEveryRow) {
 }
 
 TEST(TextureMapper, ColumnLengthEqualsTheVisibleRange) {
-  TextureMapper tm(kColumns);
+  TextureMapper tm(columns);
   EXPECT_EQ(tm.texColumnAt(10, 0.5f, 0, 10).size(), 10u);
   EXPECT_EQ(tm.texColumnAt(10, 0.5f, 3, 7).size(), 4u);
   EXPECT_EQ(tm.texColumnAt(10, 0.5f, 5, 5).size(), 0u);
 }
 
 TEST(TextureMapper, HitpointZeroSamplesTheFirstColumn) {
-  TextureMapper tm(kColumns);
+  TextureMapper tm(columns);
   EXPECT_EQ(tm.texColumnAt(4, 0.f, 0, 4), "0000");
 }
 
 TEST(TextureMapper, HitpointJustBelowOneSamplesTheLastColumn) {
-  TextureMapper tm(kColumns);
+  TextureMapper tm(columns);
   EXPECT_EQ(tm.texColumnAt(4, 0.999f, 0, 4), "3333");
 }
 

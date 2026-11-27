@@ -75,6 +75,23 @@ public:
     return true;
   }
 
+  // True if any overlay write contains `text` on one of its lines.
+  bool showed(const std::string &text) const {
+    auto has = [&](const std::vector<std::string> &lines) {
+      for (const std::string &l : lines)
+        if (l.find(text) != std::string::npos)
+          return true;
+      return false;
+    };
+    for (const SetCall &c : sets)
+      if (has(c.content))
+        return true;
+    for (const RegionCall &c : regions)
+      if (has(c.content))
+        return true;
+    return false;
+  }
+
   // Recorded calls
   std::vector<CreateCall> creates;
   std::vector<SetCall> sets;

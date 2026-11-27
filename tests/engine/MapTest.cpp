@@ -8,15 +8,15 @@
 
 namespace {
 
-const MapData kRoom = makeMap({"####",
-                               "#..X",
-                               "####"});
+const MapData smallRoom = makeMap({"####",
+                                   "#..X",
+                                   "####"});
 
-const MapData kPillar = makeMap({".....",
-                                 ".....",
-                                 "..#..",
-                                 ".....",
-                                 "....."});
+const MapData pillar = makeMap({".....",
+                                ".....",
+                                "..#..",
+                                ".....",
+                                "....."});
 
 } 
 
@@ -25,7 +25,7 @@ const MapData kPillar = makeMap({".....",
 // =============
 
 TEST(MapManager, CellsAtTheBordersAreInBounds) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
 
   EXPECT_FALSE(m.isOutOfBounds(0, 0));
   EXPECT_FALSE(m.isOutOfBounds(3, 0));
@@ -34,7 +34,7 @@ TEST(MapManager, CellsAtTheBordersAreInBounds) {
 }
 
 TEST(MapManager, CellsJustOutsideTheBordersAreOutOfBounds) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
 
   EXPECT_TRUE(m.isOutOfBounds(-1, 0));
   EXPECT_TRUE(m.isOutOfBounds(0, -1));
@@ -43,7 +43,7 @@ TEST(MapManager, CellsJustOutsideTheBordersAreOutOfBounds) {
 }
 
 TEST(MapManager, FloorIsNotAWallAndEveryOtherCharacterIs) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
 
   EXPECT_FALSE(m.isWall(1, 1)); // '.'
   EXPECT_TRUE(m.isWall(0, 0));  // '#'
@@ -51,14 +51,14 @@ TEST(MapManager, FloorIsNotAWallAndEveryOtherCharacterIs) {
 }
 
 TEST(MapManager, OutOfBoundsCellIsNotAWall) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
 
   EXPECT_FALSE(m.isWall(-1, 0));
   EXPECT_FALSE(m.isWall(4, 1));
 }
 
 TEST(MapManager, WallTextureIsLookedUpByMapCharacter) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
   m.uploadWallTextureFor('#', "a\n");
   m.uploadWallTextureFor('X', "b\n");
 
@@ -68,7 +68,7 @@ TEST(MapManager, WallTextureIsLookedUpByMapCharacter) {
 }
 
 TEST(MapManager, WallTextureAtUsesTheCharacterOfThatCell) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
   m.uploadWallTextureFor('#', "a\n");
   m.uploadWallTextureFor('X', "b\n");
 
@@ -79,7 +79,7 @@ TEST(MapManager, WallTextureAtUsesTheCharacterOfThatCell) {
 }
 
 TEST(MapManager, WallTexColumnOutOfBoundsIsEmpty) {
-  MapManager m(kRoom.map, kRoom.w, kRoom.h);
+  MapManager m(smallRoom.map, smallRoom.w, smallRoom.h);
   m.uploadWallTextureFor('#', "a\n");
 
   EXPECT_EQ(m.wallTexColumnAt(-1, 0, 4, 0.5f, 0, 4), "");
@@ -91,14 +91,14 @@ TEST(MapManager, WallTexColumnOutOfBoundsIsEmpty) {
 
 TEST(SceneManagerMap, EntityInTheOpenCanMove) {
   SceneManager scene;
-  loadMap(scene, kPillar);
+  loadMap(scene, pillar);
 
   EXPECT_TRUE(scene.canMoveTo({1.5f, 1.5f}, 0.2f));
 }
 
 TEST(SceneManagerMap, CornerOfTheRadiusTouchingAWallBlocksTheMove) {
   SceneManager scene;
-  loadMap(scene, kPillar);
+  loadMap(scene, pillar);
 
   // The center (1.9, 1.9) is on floor
   // only the (+r, +r) corner enters the
@@ -108,7 +108,7 @@ TEST(SceneManagerMap, CornerOfTheRadiusTouchingAWallBlocksTheMove) {
 
 TEST(SceneManagerMap, RadiusZeroOnlyChecksTheCenterCell) {
   SceneManager scene;
-  loadMap(scene, kPillar);
+  loadMap(scene, pillar);
 
   EXPECT_TRUE(scene.canMoveTo({1.9f, 1.9f}, 0.f));
   EXPECT_FALSE(scene.canMoveTo({2.5f, 2.5f}, 0.f));
@@ -116,7 +116,7 @@ TEST(SceneManagerMap, RadiusZeroOnlyChecksTheCenterCell) {
 
 TEST(SceneManagerMap, MovingOutOfTheMapIsBlocked) {
   SceneManager scene;
-  loadMap(scene, kPillar);
+  loadMap(scene, pillar);
 
   EXPECT_FALSE(scene.canMoveTo({-0.5f, 1.5f}, 0.f));
   EXPECT_FALSE(scene.canMoveTo({1.5f, 5.5f}, 0.f));
@@ -134,7 +134,7 @@ TEST(SceneManagerMap, SceneIsNotOverAtTheStart) {
 
 TEST(SceneManagerMap, WinConditionEndsTheSceneOnceItHolds) {
   SceneManager scene;
-  loadMap(scene, kPillar);
+  loadMap(scene, pillar);
   bool won = false;
   scene.setWinCondition([&won](const SceneManager &) { return won; });
 

@@ -318,17 +318,6 @@ std::string EntityManager::scaledTexOfEntity(int entityId, unsigned int width,
   }
   return _entityContainer[entityId].scaledTex(width, height, shadingIdx);
 }
-std::vector<int> EntityManager::scaledMaskOfEntity(int entityId,
-                                                   unsigned int width,
-                                                   unsigned int height) const {
-  if (entityId < 0 ||
-      static_cast<unsigned int>(entityId) >= _entityContainer.size()) {
-    Logger::GetInstance()->log("Entity outside of container size.",
-                               LogType::RENDER, LogLevel::ERROR);
-    throw(std::out_of_range("Entity outside of container size."));
-  }
-  return _entityContainer[entityId].scaledMask(width, height);
-}
 std::vector<EntityDistance>
 EntityManager::entitiesSortedByDistanceTo(const vec2f &target) const {
   std::vector<EntityDistance> r;

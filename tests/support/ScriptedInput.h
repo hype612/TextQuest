@@ -4,6 +4,7 @@
 #include "IInputHandler.h"
 #include "EntityAction.h"
 #include <array>
+#include <functional>
 #include <set>
 
 // IInputHandler whose key state is set directly by the test. Tests change the
@@ -11,8 +12,13 @@
 class ScriptedInput : public IInputHandler {
 public:
   void Init() override {}
-  void ReceiveInput() override {}
+  void ReceiveInput() override {
+    ++receiveCount;
+    if (onReceive)
+      onReceive(receiveCount);
+  }
   void resetInputState() override {
+    ++resetCount;
     _down.fill(false);
     _raw.clear();
   }
@@ -26,6 +32,13 @@ public:
   }
   void pressRaw(uint32_t key) { _raw.insert(key); }
   void releaseRaw(uint32_t key) { _raw.erase(key); }
+
+  // How often the engine polled and reset the input.
+  int receiveCount = 0;
+  int resetCount = 0;
+  // Called inside every ReceiveInput() with the poll number (1 for the first),
+  // so a test can press keys on a chosen frame.
+  std::function<void(int)> onReceive;
 
 private:
   std::array<bool, entityActionCount> _down{}; 

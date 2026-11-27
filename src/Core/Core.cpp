@@ -51,25 +51,37 @@ void GameEngine::setDistanceShadingThresholds(
 
 vec2i GameEngine::screenSize() { return _renderer->screenSize(); }
 
-SceneManager &GameEngine::sceneMan() { return *_sceneManager; }
+SceneManager &GameEngine::sceneMan()
+{
+  if (!_sceneManager)
+  {
+    Logger::GetInstance()->log("GameEngine::sceneMan: called before adding a scene.", LogType::CORE, LogLevel::ERROR);
+    throw(std::logic_error("GameEngine::sceneMan: called before adding a scene."));
+  }
+  return *_sceneManager;
+}
 IInputHandler &GameEngine::inputHandler() { return *_inputHandler; }
 UIManager &GameEngine::uiMan() { return *_uimanager; }
 
-void GameEngine::setScene(const std::shared_ptr<SceneManager> &sc_man) {
+void GameEngine::setScene(const std::shared_ptr<SceneManager> &sc_man)
+{
   _pendingScene = sc_man;
 }
-void GameEngine::applyPendingScene() {
+void GameEngine::applyPendingScene()
+{
   if (!_pendingScene)
     return;
-  if (!_pendingScene.get()->cameraPtr()) {
+  if (!_pendingScene.get()->cameraPtr())
+  {
     Logger::GetInstance()->log("No camera was set for the pending scene",
                                LogType::CORE, LogLevel::ERROR);
     throw(std::runtime_error("No camera was set for the pending scene"));
   }
-  if (!_pendingScene->isMapAvailable()) {
+  if (!_pendingScene->isMapAvailable())
+  {
     Logger::GetInstance()->log("No map was uploaded for the pending scene",
                                LogType::CORE, LogLevel::ERROR);
-    throw(std::logic_error("No map was uploaded for the pending scene"));
+    throw(std::runtime_error("No map was uploaded for the pending scene"));
   }
   _sceneManager = std::move(_pendingScene);
   _renderAssetManager.emplace(*_sceneManager);
@@ -79,14 +91,16 @@ void GameEngine::applyPendingScene() {
   createDebugOverlay();
 }
 
-void GameEngine::createDebugOverlay() {
+void GameEngine::createDebugOverlay()
+{
   _uimanager->removeElement(_debugHandle);
   const Rect area{1, 1, 36, 2};
   _debugHandle = _uimanager->addElement(
       UIElement(area, Rect{0, 0, area.width, area.height}, {}, true));
 }
 
-void GameEngine::updateDebugOverlay(const Camera *cam, float dt) {
+void GameEngine::updateDebugOverlay(const Camera *cam, float dt)
+{
   UIElement *dbg = _uimanager->elementAt(_debugHandle);
   if (!dbg)
     return;

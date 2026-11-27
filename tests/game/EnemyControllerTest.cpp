@@ -12,7 +12,7 @@
 
 namespace {
 
-constexpr float kDt = 0.05f;
+constexpr float dt = 0.05f;
 
 class EnemyControllerTest : public ::testing::Test {
 protected:
@@ -59,7 +59,7 @@ protected:
 TEST_F(EnemyControllerTest, StartsIdleAndWalksTowardPatrolPointZero) {
   Entity enemy = makeEnemy({2.f, 2.f}, {{2.f, 4.f}, {2.f, 6.f}});
 
-  vec2f intent = enemy.process(kDt);
+  vec2f intent = enemy.process(dt);
 
   EXPECT_GT(intent.y, 2.f);
   EXPECT_NEAR(intent.x, 2.f, 1e-5f);
@@ -72,7 +72,7 @@ TEST_F(EnemyControllerTest, PatrolGoesThroughThePointsInPingPongOrder) {
 
   std::vector<int> visited; // each time the enemy reaches a different point
   for (int i = 0; i < 1200; ++i) {
-    step(enemy, kDt);
+    step(enemy, dt);
     for (int p = 0; p < 3; ++p) {
       vec2f d = enemy.transform().position - points[p];
       if (d.x * d.x + d.y * d.y <= 0.04f &&
@@ -91,8 +91,8 @@ TEST_F(EnemyControllerTest, FewerThanTwoPatrolPointsStaysPut) {
   Entity one = makeEnemy({2.f, 2.f}, {{2.f, 6.f}});
 
   for (int i = 0; i < 20; ++i) {
-    step(none, kDt);
-    step(one, kDt);
+    step(none, dt);
+    step(one, dt);
   }
 
   EXPECT_EQ(none.transform().position, (vec2f{2.f, 2.f}));
@@ -108,7 +108,7 @@ TEST_F(EnemyControllerTest, SeeingThePlayerBeyondShootingDistanceStartsAChase) {
   Entity player = makePlayer({2.f, 12.f}); // 10 away, shooting distance 5
   enemy.onVisible(player);
 
-  enemy.process(kDt);
+  enemy.process(dt);
 
   EXPECT_EQ(states.states, (std::vector<std::string>{"CHASE"}));
 }
@@ -118,7 +118,7 @@ TEST_F(EnemyControllerTest, SeeingThePlayerWithinShootingDistanceStartsAnAttack)
   Entity player = makePlayer({2.f, 4.f});
   enemy.onVisible(player);
 
-  enemy.process(kDt);
+  enemy.process(dt);
 
   EXPECT_EQ(states.states, (std::vector<std::string>{"ATTACK"}));
 }
@@ -128,13 +128,13 @@ TEST_F(EnemyControllerTest, ChaseAndAttackFollowTheDistanceAndNotifyOncePerChang
   Entity player = makePlayer({2.f, 12.f});
   enemy.onVisible(player);
 
-  enemy.process(kDt);
-  enemy.process(kDt); // no change: no second notification
+  enemy.process(dt);
+  enemy.process(dt); // no change: no second notification
   player.setTransform({{2.f, 4.f}, 0.f});
-  enemy.process(kDt);
-  enemy.process(kDt);
+  enemy.process(dt);
+  enemy.process(dt);
   player.setTransform({{2.f, 12.f}, 0.f});
-  enemy.process(kDt);
+  enemy.process(dt);
 
   EXPECT_EQ(states.states,
             (std::vector<std::string>{"CHASE", "ATTACK", "CHASE"}));
@@ -146,7 +146,7 @@ TEST_F(EnemyControllerTest, OnlyThePlayerIsRegisteredAsATarget) {
   Entity other = makeEntity({2.f, 4.f}, 0.f, otherScript); // not a player
   enemy.onVisible(other);
 
-  enemy.process(kDt);
+  enemy.process(dt);
 
   EXPECT_TRUE(states.states.empty());
 }
@@ -237,7 +237,7 @@ TEST_F(EnemyControllerTest, DeadEnemyNeitherShootsNorReportsStates) {
   enemy.onVisible(player);
   enemy.setHealth(0);
 
-  step(enemy, kDt);
+  step(enemy, dt);
 
   EXPECT_FALSE(enemy.shooting());
   EXPECT_TRUE(states.states.empty());
