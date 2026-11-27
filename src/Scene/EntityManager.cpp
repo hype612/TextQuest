@@ -203,13 +203,10 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
   vec2f sideDist{
       (stepDir.x == 1) ? mapPos.x + 1.f - origin.x : origin.x - mapPos.x,
       (stepDir.y == 1) ? mapPos.y + 1.f - origin.y : origin.y - mapPos.y};
-  if (sideDist.x <= 0.0001f)
-    sideDist.x = 1.f;
-  if (sideDist.y <= 0.0001f)
-    sideDist.y = 1.f;
   sideDist.x = sideDist.x * deltaDist.x;
   sideDist.y = sideDist.y * deltaDist.y;
-  while (!hitwall && rayLength < maxDist) {
+  while (!hitwall) {
+    // rayLength == distance at which the ray enters the new cell
     if (sideDist.x < sideDist.y) {
       rayLength = sideDist.x;
       sideDist.x += deltaDist.x;
@@ -219,6 +216,9 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
       sideDist.y += deltaDist.y;
       mapPos.y += stepDir.y;
     }
+    // cells entered at or beyond maxDist are behind the target
+    if (rayLength >= maxDist)
+      break;
 
     if (!_sceneChannel.canMoveTo({mapPos.x, mapPos.y}, 0.f)) {
       hitwall = true;

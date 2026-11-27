@@ -49,11 +49,11 @@ Remaining:
   small fan-out observer that forwards to both the health bar and the flash presenter.
   Create it in `buildHud` and keep the destruction order (presenters before `UIManager`).
 - [ ] Optional uses: persistent low-health tint on the health bar (needs "no expiry"),
-  tint on `EnemyStatePresenter` state change.
+  tint on `BossHealthPresenter` damage.
 - [ ] Update the UI section of `CLAUDE.md` with the color model, tick the "damage
   feedback" item in step 5 below.
 - Prep refactors worth doing alongside: a shared `boxDesign(Rect)` helper (the frame
-  design is copy-pasted in `HealthBarPresenter`, `EnemyStatePresenter`,
+  design is copy-pasted in `HealthBarPresenter`, `BossHealthPresenter`,
   `MinimapPresenter` and both menus in `TextQuestCore`), and simplifying the nested
   design/content branch in `UIManager::process`.
 - Out of scope: per-cell colors (e.g. different colors for `#` and `e` on the minimap) and

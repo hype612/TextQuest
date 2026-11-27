@@ -78,7 +78,7 @@ struct TestScene {
   void addSprite(vec2f pos) {
     std::string tex = "S\n";
     Entity e(std::make_unique<ScriptedController>(script), Transform{pos, 0.f},
-             &tex, 100, 0.2f, 0.3f, false, 90.f, 10.f);
+             &tex, 100, 20, 0.2f, 0.3f, false, 90.f, 10.f);
     scene->AddEntity(e);
   }
 

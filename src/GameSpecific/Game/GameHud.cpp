@@ -1,4 +1,5 @@
 #include "GameHud.h"
+#include <algorithm>
 #include <vector>
 
 GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
@@ -9,17 +10,6 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
   UIElementHandle hbHandle = ui.addElement(
       UIElement(hbArea, hbWritable, HealthBarPresenter::design(hbArea)));
   _healthBar = std::make_unique<HealthBarPresenter>(ui, hbHandle, playerMaxHp);
-
-  // Demon state debug display
-  Rect stateArea{2, scr.y - 7, 30, 3};
-  Rect stateWritable{1, 1, 28, 1};
-  UIElementHandle stateHandle = ui.addElement(UIElement(
-      stateArea, stateWritable, EnemyStatePresenter::design(stateArea)));
-  // Hidden until Enemy first notices the player (see EnemyStatePresenter).
-  ui.setVisible(stateHandle, false);
-  _enemyState = std::make_unique<EnemyStatePresenter>(ui, stateHandle);
-  if (built.enemyCtrl)
-    built.enemyCtrl->setStateObserver(_enemyState.get());
 
   // Minimap, top-right corner
   const int mmW = 25, mmH = 13;
@@ -32,9 +22,29 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
 
   // Damage feedback: the player has a single health observer, so fan out to
   // the bar and the flash.
-  _damageFlash = std::make_unique<DamageFlashPresenter>(
-      ui, std::vector<UIElementHandle>{hbHandle, stateHandle, mmHandle},
-      playerMaxHp);
+  std::vector<UIElementHandle> flashing{hbHandle, mmHandle};
+
+  // Boss health bar, top centre, between the engine's debug overlay (36 wide at
+  // x = 1) and the minimap. Overlays must not overlap or even touch, and the
+  // debug overlay is the nearer neighbour, so it limits the centred width: 50
+  // from 126 columns on, shrinking to 12 at 88.
+  if (built.enemyCtrl) {
+    const int debugRight = 1 + 36;
+    const int bossW = std::clamp(scr.x - 2 * (debugRight + 1), 12, 50);
+    Rect bossArea{(scr.x - bossW) / 2, 1, static_cast<unsigned int>(bossW), 3};
+    Rect bossWritable{1, 1, bossArea.width - 2, 1};
+    UIElementHandle bossHandle = ui.addElement(UIElement(
+        bossArea, bossWritable, HealthBarPresenter::design(bossArea)));
+    ui.setVisible(bossHandle, false);
+    _bossHealth = std::make_unique<BossHealthPresenter>(ui, bossHandle,
+                                                        built.enemyMaxHp);
+    built.enemyCtrl->setStateObserver(_bossHealth.get());
+    built.enemyCtrl->setHealthObserver(_bossHealth.get());
+    flashing.push_back(bossHandle);
+  }
+
+  _damageFlash =
+      std::make_unique<DamageFlashPresenter>(ui, flashing, playerMaxHp);
   _healthFanOut = std::make_unique<HealthObserverFanOut>();
   _healthFanOut->add(_healthBar.get());
   _healthFanOut->add(_damageFlash.get());

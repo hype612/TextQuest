@@ -1,8 +1,8 @@
 // Unit tests for the HUD presenters and HealthObserverFanOut, using a real
 // UIManager on a FakeRenderer. Results are read back from the UIElements.
 #include "FakeRenderer.h"
+#include "GameSpecific/Headers/BossHealthPresenter.h"
 #include "GameSpecific/Headers/DamageFlashPresenter.h"
-#include "GameSpecific/Headers/EnemyStatePresenter.h"
 #include "GameSpecific/Headers/HealthBarPresenter.h"
 #include "GameSpecific/Headers/HealthObserverFanOut.h"
 #include "GameSpecific/Headers/MinimapPresenter.h"
@@ -240,42 +240,66 @@ TEST_F(PresenterTest, ViewmodelReturnsToIdleAfterTheAnimation) {
 }
 
 // =============
-//  EnemyStatePresenter
+//  BossHealthPresenter
 // =============
 
-TEST_F(PresenterTest, EnemyStateShowsTheStateAndRevealsTheElement) {
-  Rect area{0, 0, 30, 3};
-  UIElementHandle h = addElement(area, Rect{1, 1, 28, 1},
-                                 EnemyStatePresenter::design(area));
-  EnemyStatePresenter presenter(ui, h);
+class BossHealthTest : public PresenterTest {
+protected:
+  BossHealthTest() {
+    Rect area{1, 1, 50, 3};
+    handle = addElement(area, Rect{1, 1, 48, 1},
+                        HealthBarPresenter::design(area));
+  }
+
+  bool visible() { return renderer.visibility.back().visible; }
+
+  UIElementHandle handle;
+};
+
+TEST_F(BossHealthTest, SightingThePlayerRevealsTheElement) {
+  BossHealthPresenter presenter(ui, handle, 500);
 
   presenter.onStateChanged("CHASE");
 
-  ASSERT_EQ(content(h).size(), 1u);
-  EXPECT_EQ(content(h)[0], "Enemy: CHASE" + std::string(16, ' '));
   ASSERT_EQ(renderer.visibility.size(), 1u);
-  EXPECT_EQ(renderer.visibility[0].id, h);
-  EXPECT_TRUE(renderer.visibility[0].visible);
+  EXPECT_EQ(renderer.visibility[0].id, handle);
+  EXPECT_TRUE(visible());
 }
 
-TEST_F(PresenterTest, EnemyStateIdleDoesNotRevealTheElement) {
-  Rect area{0, 0, 30, 3};
-  UIElementHandle h = addElement(area, Rect{1, 1, 28, 1},
-                                 EnemyStatePresenter::design(area));
-  EnemyStatePresenter presenter(ui, h);
+TEST_F(BossHealthTest, IdleDoesNotRevealTheElement) {
+  BossHealthPresenter presenter(ui, handle, 500);
 
   presenter.onStateChanged("IDLE");
 
   EXPECT_TRUE(renderer.visibility.empty());
 }
 
-TEST_F(PresenterTest, EnemyStateTextIsCutToTheWritableWidth) {
-  UIElementHandle h = addElement(Rect{0, 0, 9, 3}, Rect{1, 1, 5, 1}, {});
-  EnemyStatePresenter presenter(ui, h);
+TEST_F(BossHealthTest, DamageRevealsTheElementAndShowsTheHealth) {
+  BossHealthPresenter presenter(ui, handle, 500);
+  EXPECT_NE(content(handle).at(0).find("500/500"), std::string::npos);
 
+  presenter.onHealthChanged(420);
+
+  EXPECT_NE(content(handle).at(0).find("420/500"), std::string::npos);
+  EXPECT_TRUE(visible());
+}
+
+TEST_F(BossHealthTest, DeathHidesTheElement) {
+  BossHealthPresenter presenter(ui, handle, 500);
   presenter.onStateChanged("ATTACK");
 
-  EXPECT_EQ(content(h)[0], "Enemy");
+  presenter.onHealthChanged(0);
+
+  EXPECT_FALSE(visible());
+}
+
+TEST_F(BossHealthTest, StaysHiddenAfterALaterStateChange) {
+  BossHealthPresenter presenter(ui, handle, 500);
+  presenter.onHealthChanged(-5);
+
+  presenter.onStateChanged("CHASE");
+
+  EXPECT_FALSE(visible());
 }
 
 // =============

@@ -1,7 +1,7 @@
 #include "../Headers/EnemyBehaviorController.h"
 #include "../Headers/Entity.h"
-#include "ICollidable.h"
 #include "EntityAction.h"
+#include "ICollidable.h"
 #include "Vec2f.h"
 #include <cmath>
 #include <cstdlib>
@@ -18,6 +18,9 @@ EnemyBehaviorController::EnemyBehaviorController(
 
 vec2f EnemyBehaviorController::Tick(Entity &self, float delta) {
   self.setShooting(false);
+  // Dead enemies stay in the container, so they still get ticked.
+  if (self.health() <= 0)
+    return self.transform().position;
   _lastShot += delta;
   State prevState = _state;
   updateState(self);
@@ -47,7 +50,7 @@ vec2f EnemyBehaviorController::Tick(Entity &self, float delta) {
 }
 
 void EnemyBehaviorController::patrol(Entity &self, vec2f &acc_intent,
-                                      float delta) {
+                                     float delta) {
   if (_patrolPoints.size() < 2)
     return;
 
@@ -74,7 +77,7 @@ void EnemyBehaviorController::patrol(Entity &self, vec2f &acc_intent,
     acc_intent += moveIntent(EntityAction::FORWARD, self, delta);
 }
 void EnemyBehaviorController::chase(Entity &self, vec2f &acc_intent,
-                                     float delta) {
+                                    float delta) {
   vec2f target = _targetE->transform().position;
   vec2f rel = target - self.transform().position;
   float dist_to_target_sq = rel.x * rel.x + rel.y * rel.y;
@@ -153,7 +156,7 @@ void EnemyBehaviorController::updateState(Entity &self) {
 }
 
 vec2f EnemyBehaviorController::moveIntent(EntityAction dir, Entity &self,
-                                           float delta) {
+                                          float delta) {
   switch (dir) {
   case EntityAction::FORWARD:
     return {sinf(self.transform().angle) * self.moveSpeedOnDir(dir) * delta,
@@ -219,4 +222,6 @@ void EnemyBehaviorController::onVisible(Entity &, Entity &other) {
 
 void EnemyBehaviorController::onHit(Entity &self, Entity &other) {
   self.setHealth(self.health() - other.dmg());
+  if (_healthObserver)
+    _healthObserver->onHealthChanged(self.health());
 }

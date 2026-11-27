@@ -212,3 +212,33 @@ TEST_F(EnemyControllerTest, HitLowersHealthByTheAttackersDamage) {
 
   EXPECT_EQ(enemy.health(), 70);
 }
+
+// =============
+//  Damage and death
+// =============
+
+TEST_F(EnemyControllerTest, OnHitReportsTheRemainingHealth) {
+  Entity enemy = makeEnemy({2.f, 2.f}, {});
+  Entity player = makePlayer({2.f, 4.f});
+  RecordingHealthObserver health;
+  controller->setHealthObserver(&health);
+  const int before = enemy.health();
+
+  enemy.onHit(player);
+
+  ASSERT_EQ(health.values.size(), 1u);
+  EXPECT_EQ(health.values[0], enemy.health());
+  EXPECT_LT(health.values[0], before);
+}
+
+TEST_F(EnemyControllerTest, DeadEnemyNeitherShootsNorReportsStates) {
+  Entity enemy = makeEnemy({2.f, 2.f}, {}, /*shootCooldown=*/0.f);
+  Entity player = makePlayer({2.f, 4.f});
+  enemy.onVisible(player);
+  enemy.setHealth(0);
+
+  step(enemy, kDt);
+
+  EXPECT_FALSE(enemy.shooting());
+  EXPECT_TRUE(states.states.empty());
+}

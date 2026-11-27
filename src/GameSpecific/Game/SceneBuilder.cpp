@@ -56,7 +56,8 @@ void SceneBuilder::spawnEnemy(const std::string &typeKey, SceneManager &scene,
   a.missChance = std::clamp(a.missChance * difficulty.missChance, 0.f, 1.f);
 
   Entity e(makeCtrl(a), Transform{pos, 1.f}, a.textures, a.health,
-           a.collisionRadius, a.hitRadius, false, a.fovDegrees, a.viewDistance);
+           a.damage, a.collisionRadius, a.hitRadius, false, a.fovDegrees,
+           a.viewDistance);
   e.setMoveSpeedAllDirectons(a.moveSpeed);
   e.setTurnSpeedAlldirections(a.turnSpeed);
   scene.AddEntity(e);
@@ -180,8 +181,8 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
   l->log("before player construction", LogType::CORE, LogLevel::INFO);
   auto playerCtrl = std::make_unique<PlayerBehaviorController>(_input);
   PlayerBehaviorController *playerCtrlPtr = playerCtrl.get();
-  Entity p(std::move(playerCtrl), init, &intex, _playerMaxHp, 0.15f, 0.3f, true,
-           0.f, 0.f);
+  Entity p(std::move(playerCtrl), init, &intex, _playerMaxHp, 20, 0.15f, 0.3f,
+           true, 0.f, 0.f);
   p.setMoveSpeedAllDirectons(3.5f);
   p.setTurnSpeedAlldirections(2.5f);
   sceneMan.AddEntity(p);
@@ -190,21 +191,25 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
   // Enemies are spawned after the player so that the player keeps entity ID 0
   // (the camera follows it).
   EnemyBehaviorController *demonCtrlPtr = nullptr;
+  int demonMaxHp = 0;
   for (const SpawnPoint &sp : mg.spawnPoints()) {
     if (sp.type == SpawnType::PLAYER)
       continue;
     vec2f spawnF = sp.pos;
     EnemyBehaviorController *rawCtrl = nullptr;
+    int maxHp = 0;
     auto makeCtrl = [&](const EnemyArchetype &a) {
       auto ctrl = std::make_unique<EnemyBehaviorController>(
           mg.generatePatrolPoints(spawnF, 3), a.shootCooldown, 3.f,
           a.reactionDelay, a.missChance);
       rawCtrl = ctrl.get();
+      maxHp = a.health;
       return ctrl;
     };
     if (sp.type == SpawnType::BOSS) {
       spawnEnemy("demon", sceneMan, spawnF, difficulty, makeCtrl);
       demonCtrlPtr = rawCtrl;
+      demonMaxHp = maxHp;
     } else {
       spawnEnemy("ghoul", sceneMan, spawnF, difficulty, makeCtrl);
     }
@@ -221,5 +226,5 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
   sceneMan.setCameraFollow(sceneMan.entityAtId(0).transform());
   sceneMan.setCameraFovDegrees(90);
   l->log("camera follow set", LogType::CORE, LogLevel::INFO);
-  return {scene, playerCtrlPtr, demonCtrlPtr};
+  return {scene, playerCtrlPtr, demonCtrlPtr, demonMaxHp};
 }

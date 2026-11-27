@@ -5,6 +5,7 @@
 #include "IBehaviorController.h"
 #include "ICollidable.h"
 #include "IEnemyStateObserver.h"
+#include "IHealthObserver.h"
 #include <string>
 #include <vector>
 
@@ -22,6 +23,9 @@ public:
   // nullptr first).
   void setStateObserver(IEnemyStateObserver *observer) {
     _stateObserver = observer;
+  }
+  void setHealthObserver(IHealthObserver *observer) {
+    _healthObserver = observer;
   }
 
 private:
@@ -58,6 +62,7 @@ private:
   const float _reactionDelay;
   const float _missChance; // 0..1
   IEnemyStateObserver *_stateObserver = nullptr;
+  IHealthObserver *_healthObserver = nullptr;
 };
 
 #endif // ENEMYBEHAVIORCONTROLLER_H

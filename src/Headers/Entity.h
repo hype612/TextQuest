@@ -19,11 +19,12 @@ public:
   // Constructors
   // =============
   Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
-         std::string *tex, int initHP, float collisionRadius, float hitRadius,
-         bool isPlayer, float fov_in_deg, float viewDistance);
-  Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
-         const std::vector<std::string> &texVec, int initHP, float collisionRadius,
+         std::string *tex, int initHP, int damage, float collisionRadius,
          float hitRadius, bool isPlayer, float fov_in_deg, float viewDistance);
+  Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
+         const std::vector<std::string> &texVec, int initHP, int damage,
+         float collisionRadius, float hitRadius, bool isPlayer,
+         float fov_in_deg, float viewDistance);
   Entity() = delete;
 
   // =============
@@ -102,7 +103,7 @@ private:
   float _collisionCooldown = .2f;
   float _lastCollision = .0f;
   bool _isShooting = false;
-  int _dmg = 20;
+  int _dmg;
   std::unique_ptr<IBehaviorController> _behaviourCtrl;
   std::array<float, entityActionCount> _directionalSpeeds{};
 };

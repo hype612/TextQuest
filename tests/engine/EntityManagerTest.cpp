@@ -267,6 +267,15 @@ TEST(EntityManager, TargetBehindAWallIsNotVisible) {
   EXPECT_TRUE(l.observer.visibleIds.empty());
 }
 
+TEST(EntityManager, TargetDirectlyInFrontOfAWallIsVisible) {
+  // (5.5,11.5) is the last floor cell before the border wall
+  Lookout l({5.5f, 11.5f}, 10.f);
+
+  l.scene.process(kDt);
+
+  EXPECT_FALSE(l.observer.visibleIds.empty());
+}
+
 // =============
 //  Sorting
 // =============

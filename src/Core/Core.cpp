@@ -81,7 +81,7 @@ void GameEngine::applyPendingScene() {
 
 void GameEngine::createDebugOverlay() {
   _uimanager->removeElement(_debugHandle);
-  const Rect area{1, 1, 54, 2};
+  const Rect area{1, 1, 36, 2};
   _debugHandle = _uimanager->addElement(
       UIElement(area, Rect{0, 0, area.width, area.height}, {}, true));
 }
@@ -91,9 +91,9 @@ void GameEngine::updateDebugOverlay(const Camera *cam, float dt) {
   if (!dbg)
     return;
   dbg->updateContent({"C.x: " + std::to_string(cam->follow().position.x) +
-                          " C.y: " + std::to_string(cam->follow().position.y) +
-                          " angle: " + std::to_string(cam->follow().angle),
-                      "fps: " + std::to_string(1.f / dt)});
+                          " C.y: " + std::to_string(cam->follow().position.y),
+                      "angle: " + std::to_string(cam->follow().angle) +
+                          " fps: " + std::to_string(1.f / dt)});
 }
 
 void GameEngine::update(float dt) {

@@ -262,7 +262,7 @@ Use a real `UIManager` with `FakeRenderer`.
 - `MinimapPresenter`: the arrow for the 4 main angles; walls `#`; living enemies `e`; dead
   enemies not shown; the window is clipped at the map edges.
 - `DamageFlashPresenter`: flashes on damage; document whether it also flashes on healing.
-- `ViewmodelPresenter` and `EnemyStatePresenter`: they react to their events.
+- `ViewmodelPresenter` and `BossHealthPresenter`: they react to their events.
 - `HealthObserverFanOut`: forwards to every added observer, in order.
 
 ### - [ ] 1.10 Difficulty invariants (`tests/game/DifficultyTest.cpp`)

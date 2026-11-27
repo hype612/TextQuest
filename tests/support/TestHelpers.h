@@ -11,6 +11,7 @@
 
 struct EntityOpts {
   int hp = 100;
+  int dmg = 20;
   float collisionRadius = 0.2f;
   float hitRadius = 0.3f;
   bool isPlayer = false;
@@ -23,7 +24,7 @@ inline Entity makeEntity(vec2f pos, float angle,
                          std::unique_ptr<IBehaviorController> ctrl,
                          EntityOpts o = {}) {
   std::string tex = "x\n";
-  return Entity(std::move(ctrl), Transform{pos, angle}, &tex, o.hp,
+  return Entity(std::move(ctrl), Transform{pos, angle}, &tex, o.hp, o.dmg,
                 o.collisionRadius, o.hitRadius, o.isPlayer, o.fovDeg,
                 o.viewDistance);
 }

@@ -25,6 +25,8 @@ public:
     std::shared_ptr<SceneManager> scene;
     PlayerBehaviorController *playerCtrl;
     EnemyBehaviorController *enemyCtrl;
+    // Difficulty-scaled; 0 if no boss spawned.
+    int enemyMaxHp;
   };
 
   // `textureRoot` is the directory that holds one subdirectory per texture.

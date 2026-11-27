@@ -19,7 +19,7 @@ struct ShadedScene {
     std::vector<std::string> variants = shadingVariants();
     scene.uploadTextureVecForWall('#', variants);
     Entity e(std::make_unique<ScriptedController>(script),
-             Transform{{1.5f, 1.5f}, 0.f}, shadingVariants(), 100, 0.2f, 0.3f,
+             Transform{{1.5f, 1.5f}, 0.f}, shadingVariants(), 100, 20, 0.2f, 0.3f,
              false, 90.f, 10.f);
     scene.AddEntity(e);
   }
