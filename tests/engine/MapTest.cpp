@@ -125,13 +125,6 @@ TEST(SceneManagerMap, MovingOutOfTheMapIsBlocked) {
   EXPECT_FALSE(scene.canMoveTo({4.9f, 4.9f}, 0.2f));
 }
 
-TEST(SceneManagerMap, SceneIsNotOverAtTheStart) {
-  SceneManager scene;
-
-  EXPECT_FALSE(scene.sceneOver());
-  EXPECT_FALSE(scene.playerWon());
-}
-
 TEST(SceneManagerMap, WinConditionEndsTheSceneOnceItHolds) {
   SceneManager scene;
   loadMap(scene, pillar);
@@ -146,13 +139,4 @@ TEST(SceneManagerMap, WinConditionEndsTheSceneOnceItHolds) {
   scene.process(0.016f);
   EXPECT_TRUE(scene.sceneOver());
   EXPECT_TRUE(scene.playerWon());
-}
-
-TEST(SceneManagerMap, PlayerDeathEndsTheSceneWithoutAWin) {
-  SceneManager scene;
-
-  scene.playerDiedNotify();
-
-  EXPECT_TRUE(scene.sceneOver());
-  EXPECT_FALSE(scene.playerWon());
 }

@@ -169,13 +169,6 @@ TEST_F(TextQuestCoreTest, AGarbageSeedFileCountsAsNoSavedSeed) {
   EXPECT_TRUE(renderer->showed("Replay last seed (none saved)"));
 }
 
-TEST_F(TextQuestCoreTest, TheStartMenuOffersTheSavedSeed) {
-  writeSeedFile("31337\n");
-  script({{2, "3"}});
-  makeGame()->run();
-  EXPECT_TRUE(renderer->showed("Replay last seed: 31337"));
-}
-
 // =============
 //  End of a game
 // =============

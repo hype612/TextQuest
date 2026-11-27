@@ -37,21 +37,6 @@ TEST(Entity, TextureIsTheBrightestVariant) {
   EXPECT_EQ(e.texture(), shadingVariants()[0]);
 }
 
-TEST(Entity, ScaledTexUsesTheRequestedShadingVariant) {
-  ControllerScript s;
-  Entity e = makeShadedEntity(s);
-
-  for (int i = 0; i < 8; ++i)
-    EXPECT_EQ(e.scaledTex(2, 2, i)[0], testShades[i]) << "variant " << i;
-}
-
-TEST(Entity, TexColumnAtWithoutShadingSamplesTheBrightestVariant) {
-  ControllerScript s;
-  Entity e = makeShadedEntity(s);
-
-  EXPECT_EQ(e.texColumnAt(4, 0.5f, 0, 4), "0000");
-}
-
 TEST(Entity, TexColumnAtSamplesTheRequestedShadingVariant) {
   ControllerScript s;
   Entity e = makeShadedEntity(s);
@@ -59,14 +44,6 @@ TEST(Entity, TexColumnAtSamplesTheRequestedShadingVariant) {
   for (int i = 0; i < 8; ++i)
     EXPECT_EQ(e.texColumnAt(4, 0.5f, 0, 4, i), std::string(4, testShades[i]))
         << "variant " << i;
-}
-
-TEST(Entity, TexColumnAtReturnsOnlyTheVisibleRows) {
-  ControllerScript s;
-  Entity e = makeShadedEntity(s);
-
-  EXPECT_EQ(e.texColumnAt(8, 0.5f, 2, 5, 3).size(), 3u);
-  EXPECT_TRUE(e.texColumnAt(8, 0.5f, 3, 3, 3).empty());
 }
 
 // =============

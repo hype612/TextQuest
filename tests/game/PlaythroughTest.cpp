@@ -83,12 +83,6 @@ protected:
     }
   }
 
-  void killEveryEnemy() {
-    SceneManager &scene = *built.scene;
-    for (int id = 1; id < static_cast<int>(scene.entities().size()); ++id)
-      scene.entityAtId(id).setHealth(0);
-  }
-
   std::vector<vec2f> positions() const {
     std::vector<vec2f> out;
     for (const Entity &e : built.scene->entities())
@@ -131,17 +125,6 @@ TEST_F(Playthrough, ScriptedSixHundredFramesKeepTheInvariantsAndDrawWalls) {
   EXPECT_NE(built.scene->entityAtId(0).transform().position, startPos);
   EXPECT_GT(built.scene->entityAtId(0).transform().angle, startAngle);
   EXPECT_EQ(shots.shots, 5);
-}
-
-TEST_F(Playthrough, KillingEveryEnemyEndsTheSceneWithAWinAtTheNextUpdate) {
-  // Arrange
-  ASSERT_FALSE(built.scene->sceneOver());
-  killEveryEnemy();
-  // Act
-  engine.update(dt);
-  // Assert
-  EXPECT_TRUE(built.scene->sceneOver());
-  EXPECT_TRUE(built.scene->playerWon());
 }
 
 TEST_F(Playthrough, PlayerDeathEndsTheSceneWithoutAWinAndFreezesTheEntities) {

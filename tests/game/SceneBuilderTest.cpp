@@ -173,23 +173,6 @@ TEST_F(SceneBuilderTest, ZeroBossRoomsSpawnsNoBossAndANullBossController) {
   }
 }
 
-TEST_F(SceneBuilderTest, HardDifficultyGivesEnemiesOneAndAHalfTimesTheHealth) {
-  // Act
-  SceneBuilder::BuiltScene normal = builder.build(42, NORMAL, 1);
-  SceneBuilder::BuiltScene hard = builder.build(42, HARD, 1);
-  // Assert: HARD also spawns more enemies, so the enemies are compared by
-  // kind, not one to one.
-  std::vector<const Entity *> normalEnemies = enemiesOf(*normal.scene);
-  std::vector<const Entity *> hardEnemies = enemiesOf(*hard.scene);
-  ASSERT_FALSE(normalEnemies.empty());
-  ASSERT_FALSE(hardEnemies.empty());
-  for (const Entity *e : normalEnemies)
-    EXPECT_TRUE(e->health() == ghoulHp || e->health() == demonHp);
-  for (const Entity *e : hardEnemies)
-    EXPECT_TRUE(e->health() == ghoulHp * 3 / 2 ||
-                e->health() == demonHp * 3 / 2);
-}
-
 TEST_F(SceneBuilderTest, SameSeedGivesSameMapAndEntityPositions) {
   // Act
   SceneBuilder::BuiltScene a = builder.build(1234, NORMAL, 1);

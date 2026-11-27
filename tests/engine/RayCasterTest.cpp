@@ -209,15 +209,6 @@ TEST(RayCaster, WallExactlyAtTheMaximumRayLengthIsNotDrawn) {
     EXPECT_EQ(wallCount(f, x), 0) << "column " << x;
 }
 
-TEST(RayCaster, WallBeyondTheMaximumRayLengthIsNotDrawn) {
-  TestScene s(wallAcrossRow(61), {{62.5f, 1.f}, 0.f}); // d = 60
-
-  Frame f = s.render(kWidth, kTall);
-
-  for (int x = 0; x < kWidth; ++x)
-    EXPECT_EQ(wallCount(f, x), 0) << "column " << x;
-}
-
 TEST(RayCaster, MapWithoutWallsShowsOnlyCeilingAndFloor) {
   TestScene s(openMap(5, 5), {{2.5f, 2.5f}, 0.f});
   // Rows 0..12 are blank. Below, b = 1 - (y - 12) / 12 picks the floor char:

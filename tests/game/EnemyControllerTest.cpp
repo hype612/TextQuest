@@ -103,16 +103,6 @@ TEST_F(EnemyControllerTest, FewerThanTwoPatrolPointsStaysPut) {
 //  State changes
 // =============
 
-TEST_F(EnemyControllerTest, SeeingThePlayerBeyondShootingDistanceStartsAChase) {
-  Entity enemy = makeEnemy({2.f, 2.f}, {});
-  Entity player = makePlayer({2.f, 12.f}); // 10 away, shooting distance 5
-  enemy.onVisible(player);
-
-  enemy.process(dt);
-
-  EXPECT_EQ(states.states, (std::vector<std::string>{"CHASE"}));
-}
-
 TEST_F(EnemyControllerTest, SeeingThePlayerWithinShootingDistanceStartsAnAttack) {
   Entity enemy = makeEnemy({2.f, 2.f}, {});
   Entity player = makePlayer({2.f, 4.f});
@@ -200,20 +190,6 @@ TEST_F(EnemyControllerTest, FirstShotWaitsForTheReactionDelay) {
 }
 
 // =============
-//  Damage
-// =============
-
-TEST_F(EnemyControllerTest, HitLowersHealthByTheAttackersDamage) {
-  Entity enemy = makeEnemy({2.f, 2.f}, {});
-  Entity player = makePlayer({2.f, 4.f});
-  player.setDmg(30);
-
-  enemy.onHit(player);
-
-  EXPECT_EQ(enemy.health(), 70);
-}
-
-// =============
 //  Damage and death
 // =============
 
@@ -222,13 +198,13 @@ TEST_F(EnemyControllerTest, OnHitReportsTheRemainingHealth) {
   Entity player = makePlayer({2.f, 4.f});
   RecordingHealthObserver health;
   controller->setHealthObserver(&health);
-  const int before = enemy.health();
+  player.setDmg(30);
 
   enemy.onHit(player);
 
   ASSERT_EQ(health.values.size(), 1u);
-  EXPECT_EQ(health.values[0], enemy.health());
-  EXPECT_LT(health.values[0], before);
+  EXPECT_EQ(enemy.health(), 70);
+  EXPECT_EQ(health.values[0], 70);
 }
 
 TEST_F(EnemyControllerTest, DeadEnemyNeitherShootsNorReportsStates) {

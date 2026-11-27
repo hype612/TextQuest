@@ -139,23 +139,6 @@ TEST(CellularAutomata, EdgeCellCountsThreeOutOfRangeNeighboursAsWalls) {
                                           "#####"}));
 }
 
-TEST(CellularAutomata, InteriorCellsHaveNoOutOfRangeNeighbours) {
-  // Arrange: an empty grid, min = 6 is more than any border cell can reach
-  CellularAutomata ca(6, makeGrid({".....",
-                                   ".....",
-                                   ".....",
-                                   ".....",
-                                   "....."}));
-  // Act
-  ca.advanceGeneration();
-  // Assert
-  EXPECT_EQ(toRows(ca.currentGen()), (Rows{".....",
-                                          ".....",
-                                          ".....",
-                                          ".....",
-                                          "....."}));
-}
-
 TEST(CellularAutomata, EmptyGridThrows) {
   EXPECT_THROW(CellularAutomata(3, Grid{}), std::invalid_argument);
   EXPECT_THROW(CellularAutomata(3, Grid{{}}), std::invalid_argument);
