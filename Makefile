@@ -11,7 +11,7 @@ DEPFLAGS := -MMD -MP
 SAN_FLAGS := -fsanitize=address -fsanitize=undefined
 CXXFLAGS := $(BASE_CXXFLAGS) -O1 $(SAN_FLAGS)
 LDFLAGS := $(SAN_FLAGS)
-LDLIBS := $(NOTCURSES_LIBS) -lncursesw
+LDLIBS := $(NOTCURSES_LIBS)
 # tests see src/ (so they can write #include "GameSpecific/...") and the support code
 TEST_INCLUDES := -Isrc -Itests/support $(GTEST_CFLAGS)
 SRC_DIR := src
@@ -72,7 +72,7 @@ all: $(TARGET)
 # --- plain build (default, no sanitizers) ---
 # Link order matters for static libs: game depends on engine, so engine comes last.
 $(TARGET): $(MAIN_OBJ) $(GAME_LIB) $(ENGINE_LIB)
-	$(CXX) $(MAIN_OBJ) $(GAME_LIB) $(ENGINE_LIB) -o $@ $(NOTCURSES_LIBS) -lncursesw
+	$(CXX) $(MAIN_OBJ) $(GAME_LIB) $(ENGINE_LIB) -o $@ $(NOTCURSES_LIBS)
 $(ENGINE_LIB): $(ENGINE_OBJS)
 	rm -f $@ && $(AR) rcs $@ $^
 $(GAME_LIB): $(GAME_OBJS)
@@ -105,9 +105,9 @@ $(BUILD_DIR_DEBUG)/$(TEST_DIR)/%.o: $(TEST_DIR)/%.cpp
 # The engine tests link against the engine lib only: a link error here means the
 # engine depends on game code.
 $(ENGINE_TEST_BIN): $(ENGINE_TEST_OBJS) $(SUPPORT_OBJS) $(ENGINE_LIB)
-	$(CXX) $^ -o $@ $(GTEST_LIBS) $(NOTCURSES_LIBS) -lncursesw
+	$(CXX) $^ -o $@ $(GTEST_LIBS) $(NOTCURSES_LIBS)
 $(GAME_TEST_BIN): $(GAME_TEST_OBJS) $(SUPPORT_OBJS) $(GAME_LIB) $(ENGINE_LIB)
-	$(CXX) $^ -o $@ $(GTEST_LIBS) $(NOTCURSES_LIBS) -lncursesw
+	$(CXX) $^ -o $@ $(GTEST_LIBS) $(NOTCURSES_LIBS)
 $(ENGINE_TEST_BIN_DBG): $(ENGINE_TEST_OBJS_DBG) $(SUPPORT_OBJS_DBG) $(ENGINE_LIB_DBG)
 	$(CXX) $^ -o $@ $(LDFLAGS) $(GTEST_LIBS) $(LDLIBS)
 $(GAME_TEST_BIN_DBG): $(GAME_TEST_OBJS_DBG) $(SUPPORT_OBJS_DBG) $(GAME_LIB_DBG) $(ENGINE_LIB_DBG)

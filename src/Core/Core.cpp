@@ -14,17 +14,22 @@
 #include <stdexcept>
 #include <string>
 
-
 GameEngine::GameEngine(std::unique_ptr<IRenderer> renderer,
                        std::unique_ptr<IInputHandler> inputhandler)
     : _renderer(std::move(renderer)), _inputHandler(std::move(inputhandler)) {
   if (!_renderer) {
-    Logger::GetInstance()->log("GameEngine: renderer passed for ctor is nullptr", LogType::CORE, LogLevel::ERROR);
-    throw(std::invalid_argument("GameEngine: renderer passed for ctor is nullptr"));
+    Logger::GetInstance()->log(
+        "GameEngine: renderer passed for ctor is nullptr", LogType::CORE,
+        LogLevel::ERROR);
+    throw(std::invalid_argument(
+        "GameEngine: renderer passed for ctor is nullptr"));
   }
   if (!_inputHandler) {
-    Logger::GetInstance()->log("GameEngine: inputhandler passed for ctor is nullptr", LogType::CORE, LogLevel::ERROR);
-    throw(std::invalid_argument("GameEngine: inputhandler passed for ctor is nullptr"));
+    Logger::GetInstance()->log(
+        "GameEngine: inputhandler passed for ctor is nullptr", LogType::CORE,
+        LogLevel::ERROR);
+    throw(std::invalid_argument(
+        "GameEngine: inputhandler passed for ctor is nullptr"));
   }
   _uimanager = std::make_unique<UIManager>(*_renderer);
   screen = std::make_unique<char[]>(_renderer->screenWidth() *
@@ -135,24 +140,23 @@ void GameEngine::RayCastingProcess(const Camera *cam) {
                                     : cam->follow().position.x - mapPos.x,
                    (stepDir.y == 1) ? mapPos.y + 1.f - cam->follow().position.y
                                     : cam->follow().position.y - mapPos.y};
-    if (sideDist.x <= 0.0001f)
-      sideDist.x = 1.f;
-    if (sideDist.y <= 0.0001f)
-      sideDist.y = 1.f;
     sideDist.x = sideDist.x * deltaDist.x;
     sideDist.y = sideDist.y * deltaDist.y;
-    while (!hitwall && rayLength < max_raylength) {
+    while (!hitwall) {
+      // rayLength == length when ray enters new cell
       if (sideDist.x < sideDist.y) {
+        rayLength = sideDist.x;
         sideDist.x += deltaDist.x;
         mapPos.x += stepDir.x;
-        rayLength = sideDist.x;
         side = WallSide::HORIZONTAL;
       } else {
+        rayLength = sideDist.y;
         sideDist.y += deltaDist.y;
         mapPos.y += stepDir.y;
-        rayLength = sideDist.y;
         side = WallSide::VERTICAL;
       }
+      if (rayLength >= max_raylength)
+        break;
       if (_sceneManager->isOutOfBounds(mapPos.x, mapPos.y)) {
         sideDist.x = max_raylength;
         sideDist.y = max_raylength;

@@ -15,7 +15,7 @@ make clean
 ./tq            # run from the repo root
 ```
 
-- Dependencies: `notcurses-core` (via pkg-config) and `ncursesw`.
+- Dependencies: `notcurses-core` (via pkg-config).
 - The Makefile tracks header dependencies via `-MMD -MP` (`.d` files next to the objects), so editing a header rebuilds only the files that include it. If the Makefile itself or the flags change, run `make clean`.
 - New `.cpp` files anywhere under `src/` are picked up automatically (`find src -name '*.cpp'`). `-Isrc/Headers` is on the include path, but `src/GameSpecific/Headers/` is not, so those files use relative includes.
 - There is no test suite and no linter config.
