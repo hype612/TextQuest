@@ -43,6 +43,9 @@ public:
     return _colorOverrideRemaining > 0.f ? _overrideBg : _bg;
   }
   bool transparentSpaces() const { return _transparentSpaces;}
+  // A modal element may be created over others. Set it before adding it.
+  void setModal() { _modal = true; }
+  bool modal() const { return _modal; }
 
   std::optional<std::reference_wrapper<const std::vector<std::string>>>
   takeDesign();
@@ -66,6 +69,7 @@ private:
   std::vector<std::string> _design;
   std::vector<std::string> _content;
   bool _transparentSpaces = false;
+  bool _modal = false;
 };
 
 #endif // UIELEMENT_H

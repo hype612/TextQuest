@@ -146,7 +146,7 @@ Remaining:
   Done as `TextQuestCore` (`src/GameSpecific/Game/`), a concrete class with no interface.
 - [x] Add header dependency tracking to the `Makefile` (`-MMD -MP`) (~0.5 h).
 - [x] `~GameEngine` does not `delete _uimanager` (~0.25 h).
-- [ ] Delete, or clearly mark, the stale `Windows*` and `NCurses*` files (~1 h).
+- [x] Delete the stale `Windows*` and `NCurses*` files (no longer in the tree).
 - [ ] Turn `CLAUDE.md` and the design decisions (presenter/observer UI, intent-based
   movement, composition over subclassing) into the thesis architecture section (~4-8 h).
 - [ ] Optional: a few tests, e.g. for `HealthBarPresenter::renderBar` and map generation.

@@ -1,5 +1,6 @@
 #include "Menus.h"
 #include <string>
+#include <utility>
 #include <vector>
 
 Menus::Menus(GameEngine &ge, UIManager &ui, IInputHandler &input)
@@ -78,7 +79,9 @@ std::optional<Difficulty> Menus::showDifficulty() {
 void Menus::showEnd(bool won) {
   hideEnd();
   // 3 writable rows: the result, a blank row and the key hint.
-  UIElementHandle handle = _ui.addElement(makeBox(30, 5));
+  UIElement box = makeBox(30, 5);
+  box.setModal(); // drawn over the HUD
+  UIElementHandle handle = _ui.addElement(std::move(box));
   UIElement *el = _ui.elementAt(handle);
   if (!el)
     return;

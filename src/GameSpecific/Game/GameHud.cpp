@@ -4,9 +4,13 @@
 
 GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
                  int playerMaxHp) {
-  // Health bar
-  Rect hbArea{1, scr.y - 3, 50, 3};
-  Rect hbWritable{1, 1, 48, 1};
+  // Health bar, bottom-left. It gets the room left of the centred viewmodel:
+  // 50 wide from 128 columns on, narrower below. The - 2 is the bar's own x = 1
+  // plus one empty column, as overlays must not touch.
+  const Rect vmArea = ViewmodelPresenter::area(scr.x, scr.y);
+  const int hbW = std::clamp(vmArea.x - 2, 12, 50);
+  Rect hbArea{1, scr.y - 3, static_cast<unsigned int>(hbW), 3};
+  Rect hbWritable{1, 1, hbArea.width - 2, 1};
   UIElementHandle hbHandle = ui.addElement(
       UIElement(hbArea, hbWritable, HealthBarPresenter::design(hbArea)));
   _healthBar = std::make_unique<HealthBarPresenter>(ui, hbHandle, playerMaxHp);
@@ -24,14 +28,12 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
   // the bar and the flash.
   std::vector<UIElementHandle> flashing{hbHandle, mmHandle};
 
-  // Boss health bar, top centre, between the engine's debug overlay (36 wide at
-  // x = 1) and the minimap. Overlays must not overlap or even touch, and the
-  // debug overlay is the nearer neighbour, so it limits the centred width: 50
-  // from 126 columns on, shrinking to 12 at 88.
+  // Boss health bar, top centre, on row 4 so that it passes under the engine's
+  // debug overlay (rows 1-3). The minimap limits the centred width, as overlays
+  // must not overlap or even touch: 26 at 80 columns, 50 from 104 on.
   if (built.enemyCtrl) {
-    const int debugRight = 1 + 36;
-    const int bossW = std::clamp(scr.x - 2 * (debugRight + 1), 12, 50);
-    Rect bossArea{(scr.x - bossW) / 2, 1, static_cast<unsigned int>(bossW), 3};
+    const int bossW = std::clamp(scr.x - 2 * (mmW + 2), 12, 50);
+    Rect bossArea{(scr.x - bossW) / 2, 4, static_cast<unsigned int>(bossW), 3};
     Rect bossWritable{1, 1, bossArea.width - 2, 1};
     UIElementHandle bossHandle = ui.addElement(UIElement(
         bossArea, bossWritable, HealthBarPresenter::design(bossArea)));
@@ -51,8 +53,8 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
   built.playerCtrl->setHealthObserver(_healthFanOut.get());
 
   // Weapon viewmodel, bottom-centre
-  UIElementHandle vmHandle = ui.addElement(
-      ViewmodelPresenter::makeElement(ViewmodelPresenter::area(scr.x, scr.y)));
+  UIElementHandle vmHandle =
+      ui.addElement(ViewmodelPresenter::makeElement(vmArea));
   _viewmodel = std::make_unique<ViewmodelPresenter>(ui, vmHandle);
   built.playerCtrl->setShootObserver(_viewmodel.get());
 }

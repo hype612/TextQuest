@@ -41,7 +41,7 @@ vec2i NotcursesRenderer::screenSize() const {
 int NotcursesRenderer::screenHeight() const { return _screenHeight; }
 int NotcursesRenderer::screenWidth() const { return _screenWidth; }
 
-OverlayId NotcursesRenderer::createOverlay(Rect area) {
+OverlayId NotcursesRenderer::createOverlay(Rect area, bool allowOverlap) {
   if (area.x <= 0 || area.y <= 0) {
     Logger::GetInstance()->log(
         "CreateOverlay: x or y of the new rectangle was a negative value, "
@@ -61,7 +61,7 @@ OverlayId NotcursesRenderer::createOverlay(Rect area) {
     return -1;
   }
   for (auto &[id, ov] : _overlays) {
-    if (ov.rect.overlaps(area)) {
+    if (!allowOverlap && ov.rect.overlaps(area)) {
       Logger::GetInstance()->log(
           "CreateOverlay: The proposed plane overlaps with an existing one.",
           LogType::RENDER, LogLevel::ERROR);

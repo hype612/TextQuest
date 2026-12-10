@@ -446,8 +446,7 @@ Leave the "Actual result" and "Pass/Fail" columns empty for the user to fill in.
   `pipx install gcovr`). Don't install it yourself.
 - Build into `build-coverage/` with `--coverage -O0`, run both test binaries, and generate an
   HTML report at `build-coverage/coverage/index.html` plus a text summary.
-- Exclude `tests/`, `src/Rendering/Notcurses*`, `src/Input/Notcurses*`, the stale
-  `Windows*`/`NCurses*` files and `src/TextQuest.cpp`.
+- Exclude `tests/`, `src/Rendering/Notcurses*`, `src/Input/Notcurses*` and `src/TextQuest.cpp`.
 - Show the summary to the user. The target is about 80% line coverage on engine logic. Don't
   write filler tests just to reach the number; list the uncovered parts instead.
 - Done on top of the plan, to reach a 90% line coverage target (set by the user): tests for
@@ -471,8 +470,7 @@ The raw material for the thesis's "Eredmények és kiértékelés" subsection. K
   (e.g. Catch2/doctest, CMake/CTest, GMock mocks, an injected RNG).
 - **Run results**: the number of tests per level and per suite, pass/fail, run time, from the
   latest `make test` and `make test-debug` (copy the gtest summary lines).
-- **Class coverage matrix**: every class in `src/` (except the stale `Windows*`/`NCurses*`
-  ones) → the test file(s) or manual test IDs that cover it, or the reason it has none (e.g.
+- **Class coverage matrix**: every class in `src/` → the test file(s) or manual test IDs that cover it, or the reason it has none (e.g.
   `Logger`, see K5). This answers "Minden osztályodra legyen tesztelés is".
 - **Coverage**: the summary from 5.1.
 - **Bugs found by testing**: the Known issues table with its final status.
@@ -516,7 +514,7 @@ Pin each one down with a test when you reach it, then ask the user whether to fi
 | K4 | `src/Scene/EntityManager.cpp` `projectileHitDistSq` | The direction check only rejects vectors longer than unit length; shorter ones pass | **resolved, won't fix** (step 1.4): check removed, unit-vector precondition documented in the header; the only caller always passes (sin, cos) |
 | K5 | `src/Core/Logger.cpp` `~Logger` | `delete instancePtr` inside the destructor → double delete if it ever runs | open |
 | K6 | `src/GameSpecific/Game/SceneBuilder.cpp` `loadTextureVec` | Lexicographic key sort: `lv10` < `lv2` | open (not hit today: 8 levels) |
-| K7 | `src/GameSpecific/EntityControllers/PlayerBehaviorController.cpp` | Includes `<ncurses.h>` without using it | **fixed** (step 1.7): include removed |
+| K7 | `src/GameSpecific/EntityControllers/PlayerBehaviorController.cpp` | Included an unused curses header | **fixed** (step 1.7): include removed |
 | K8 | `src/Rendering/TextureMapper.cpp` `samepleNNonMask` | Indexes `_textureMask` with stride `_texWidth + 1`, but `GenerateTextureMask` stores it with stride `_texWidth` (no `'\n'` entries). `scaledMask` therefore reads the wrong cells below row 0 | **fixed** (step 1.2) |
 | K9 | `src/Rendering/RenderAssetManager.cpp` `scaledEntityTex` | Entity shading ignores `setDistanceShading(false)`: it always uses `shadingIndex(distance)`, so entities are shaded whenever thresholds are set, while walls respect the flag | **fixed** (step 1.5) |
 | K10 | `src/Scene/Camera.cpp` constructor | `_fov` is never initialized, so `fov()` / `fovDegrees()` before a setter call read an indeterminate value | **fixed** (step 1.5): fov is now a constructor argument; `SceneManager::setCameraFollow` defaults it to 90 deg |

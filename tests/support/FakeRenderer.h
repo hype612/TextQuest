@@ -12,6 +12,7 @@ public:
   struct CreateCall {
     Rect area;
     OverlayId result;
+    bool allowOverlap;
   };
   struct SetCall {
     OverlayId id;
@@ -46,13 +47,13 @@ public:
   int screenWidth() const override { return _screenWidth; }
   vec2i screenSize() const override { return {_screenWidth, _screenHeight}; }
 
-  OverlayId createOverlay(Rect area) override {
+  OverlayId createOverlay(Rect area, bool allowOverlap) override {
     OverlayId id = -1;
     if (rejectNext)
       rejectNext = false;
     else
       id = _nextId++;
-    creates.push_back({area, id});
+    creates.push_back({area, id, allowOverlap});
     return id;
   }
   void setOverlay(OverlayId id, const std::vector<std::string> &content,

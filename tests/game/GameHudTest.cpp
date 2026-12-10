@@ -43,7 +43,37 @@ protected:
   GameHud hud;
 };
 
+
+// Lays the HUD out on the given screen and checks that no overlay touches
+// another one or leaves the screen.
+void expectHudFits(int width, int height) {
+  SCOPED_TRACE(std::to_string(width) + "x" + std::to_string(height));
+  FakeRenderer renderer(width, height);
+  ScriptedInput input;
+  UIManager ui(renderer);
+  SceneBuilder builder(input, textureRoot);
+  registerTestArchetypes(builder);
+  SceneBuilder::BuiltScene built = builder.build(42, NORMAL, 1);
+  GameHud hud(ui, vec2i{width, height}, built, 100);
+  ASSERT_EQ(renderer.creates.size(), 4u);
+  EXPECT_EQ(renderer.creates[viewmodel].area.x, (width - 24) / 2);
+  // The engine's debug overlay shares the screen with the HUD.
+  std::vector<Rect> areas{Rect{1, 1, 36, 2}};
+  for (const auto &call : renderer.creates)
+    areas.push_back(call.area);
+  for (size_t i = 0; i < areas.size(); i++) {
+    EXPECT_LE(areas[i].x + static_cast<int>(areas[i].width), 88) << i;
+    EXPECT_LE(areas[i].y + static_cast<int>(areas[i].height), 27) << i;
+    for (size_t j = i + 1; j < areas.size(); j++)
+      EXPECT_FALSE(areas[i].overlaps(areas[j])) << i << " and " << j;
+  }
+}
+
 } // namespace
+
+TEST(GameHud, AllOverlaysFitWithoutTouchingAt80x24) { expectHudFits(80, 24); }
+
+TEST(GameHud, AllOverlaysFitWithoutTouchingAt88x27) { expectHudFits(88, 27); }
 
 TEST_F(GameHudTest, ConstructionCreatesTheFourOverlaysAtTheirPlaces) {
   ASSERT_EQ(renderer.creates.size(), 4u);
@@ -53,8 +83,11 @@ TEST_F(GameHudTest, ConstructionCreatesTheFourOverlaysAtTheirPlaces) {
   EXPECT_EQ(renderer.creates[healthBar].area.y, 21);
   EXPECT_EQ(renderer.creates[minimap].area.x, 54);
   EXPECT_EQ(renderer.creates[minimap].area.y, 1);
-  EXPECT_EQ(renderer.creates[bossBar].area.x, 34);
-  EXPECT_EQ(renderer.creates[bossBar].area.y, 1);
+  EXPECT_EQ(renderer.creates[bossBar].area.x, 27);
+  EXPECT_EQ(renderer.creates[bossBar].area.y, 4);
+  // The viewmodel is centred and the health bar makes room for it.
+  EXPECT_EQ(renderer.creates[viewmodel].area.x, 28);
+  EXPECT_EQ(renderer.creates[healthBar].area.width, 26u);
 }
 
 TEST_F(GameHudTest, BossBarIsHiddenUntilTheBossNoticesThePlayer) {

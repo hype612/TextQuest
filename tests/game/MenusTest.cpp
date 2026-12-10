@@ -178,6 +178,7 @@ TEST_F(MenusTest, EndScreenStaysUntilHideEndRemovesIt) {
   // Arrange
   menus.showEnd(true);
   ASSERT_EQ(renderer->creates.size(), 1u);
+  EXPECT_TRUE(renderer->creates[0].allowOverlap); // it is drawn over the HUD
   EXPECT_TRUE(renderer->destroyed.empty());
   // Act
   menus.hideEnd();

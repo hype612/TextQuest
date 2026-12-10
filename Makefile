@@ -163,9 +163,9 @@ $(BUILD_DIR_COV)/$(TEST_DIR)/%.o: $(TEST_DIR)/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(COV_CXXFLAGS) $(TEST_INCLUDES) $(DEPFLAGS) -c $< -o $@
 $(ENGINE_TEST_BIN_COV): $(ENGINE_TEST_OBJS_COV) $(SUPPORT_OBJS_COV) $(ENGINE_LIB_COV)
-	$(CXX) $^ -o $@ --coverage $(GTEST_LIBS) $(NOTCURSES_LIBS) -lncursesw
+	$(CXX) $^ -o $@ --coverage $(GTEST_LIBS) $(NOTCURSES_LIBS)
 $(GAME_TEST_BIN_COV): $(GAME_TEST_OBJS_COV) $(SUPPORT_OBJS_COV) $(GAME_LIB_COV) $(ENGINE_LIB_COV)
-	$(CXX) $^ -o $@ --coverage $(GTEST_LIBS) $(NOTCURSES_LIBS) -lncursesw
+	$(CXX) $^ -o $@ --coverage $(GTEST_LIBS) $(NOTCURSES_LIBS)
 
 coverage: $(ENGINE_TEST_BIN_COV) $(GAME_TEST_BIN_COV)
 	@mkdir -p logs $(COV_REPORT_DIR)

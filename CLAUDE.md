@@ -21,7 +21,7 @@ make clean
 - Tests (GoogleTest, found through pkg-config): `make test` builds and runs `build/tests/tq-engine-tests` (links the engine lib only) and `build/tests/tq-game-tests` (game + engine libs) from the repo root; `make test-debug` does the same with ASan/UBSan. Tests live in `tests/engine/`, `tests/game/`, with shared fakes in `tests/support/` and tiny textures in `tests/fixtures/Textures/`. Tests use only public APIs and never touch notcurses. There is no linter config. The plan is in `TESTING_TODO.md`.
 - Run from the repo root: `Logger` writes to `./logs/{common,core,input,render,texprep,scene}.log` (truncated each run), and `TextQuestCore` gives `SceneBuilder` the texture root `Resources/Textures/`, a path relative to the working directory, so it must be run from the repo root.
 - Controls (see `NotcursesInputHandler.cpp`): `w/s` forward/back, `a/d` strafe, `q/e` turn, `i` shoot, `x` quit. Key release events are used, so the terminal needs the kitty keyboard protocol; `~NotcursesInputHandler` pops that mode on exit.
-- Only the Linux/notcurses path is live. The `Windows*` and `NCurses*` renderer/input `.cpp` files are still matched by the build glob, but they are neutralized by `#if` platform guards or commented out. They are stale and not expected to compile if re-enabled.
+- Only the Linux/notcurses path exists. There is no ncurses/curses dependency (no `-lncursesw`, no `ncurses.h`), and there are no `Windows*` or `NCurses*` files.
 
 ## Texture pipeline
 
@@ -70,9 +70,20 @@ Then, in every case: the debug overlay is updated (if a scene is set), `PrintBuf
 - Angle convention: direction = `(sin(angle), cos(angle))`.
 
 **UI system** (`src/UIDisplay/`; `UIManager` is owned by `GameEngine`, reachable via `uiMan()`, and flushed each frame by `process()`):
-- Responsibilities are split: `UIManager` owns and manages overlays/elements through integer `UIElementHandle`s. `IRenderer` only creates an overlay plane (`createOverlay(Rect)` returns an `OverlayId`) and replaces its content (`setOverlayContent`, which erases and rewrites the whole plane).
+- Responsibilities are split: `UIManager` owns and manages overlays/elements through integer `UIElementHandle`s. `IRenderer` only creates an overlay plane (`createOverlay(Rect, allowOverlap)` returns an `OverlayId`) and replaces its content (`setOverlayContent`, which erases and rewrites the whole plane).
 - `UIElement` is a passive, move-only data holder: `design` (static frame) and `content` (spliced into `writableArea`), each with a dirty flag set by `updateDesign` / `updateContent`. It is the only place that tracks dirtiness, and `UIManager::process` writes only dirty parts. There is no behavior object and no per-frame polling.
 - UI logic lives in game-side *presenters* (`src/GameSpecific/UIControllers/`), e.g. `HealthBarPresenter`. A presenter implements an observer interface (`IHealthObserver`), holds `UIManager&` plus a `UIElementHandle`, and pushes new lines with `elementAt(h)->updateContent(...)` when the event fires. The event source (`PlayerBehaviorController::onHit`) holds a non-owning observer pointer. Declare presenters after the `GameEngine` in `main` so they are destroyed first.
-- `NotcursesRenderer::createOverlay` rejects rects that overlap an existing overlay or have non-positive coordinates or size. `destroyOverlay` doesn't exist yet.
+- `NotcursesRenderer::createOverlay` rejects rects that overlap or touch an existing overlay (unless the element is modal, `UIElement::setModal`, as the end box is) or have non-positive coordinates or size. `main` refuses terminals under 80x24.
 
 **Logging**: `Logger::GetInstance()->log(msg, LogType::X, LogLevel::Y)` (a static singleton). Use it rather than stdout/stderr while the game is running, because notcurses owns the terminal.
+
+## Decisions (2026-11-27)
+
+- **No additional tests for now.** Don't write new ones unless asked.
+- **Don't remove methods just because only tests (or nothing) call them.** This is an engine, and they stay as public API. Keep their tests too.
+  - Query getters such as `Entity::collisionCooldown()` belong to the public API. The cooldown itself is used by `Entity`'s collision handling.
+  - `Entity::texColumnAt` stays: sprites are currently scaled whole (`scaledEntityTex`), and column sampling is the natural basis for drawing only the visible columns later.
+
+Known caveats of texture scaling (noted, not scheduled):
+- `scaledTex` maps rows with `y / (height - 1)`, `texColumnAt` with `y / height`. Pick one convention before drawing sprites by column.
+- `EntityProjectionProcess` sets sprite `width = height`, ignoring the texture's aspect ratio.

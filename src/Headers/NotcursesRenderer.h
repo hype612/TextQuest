@@ -31,7 +31,7 @@ public:
                         std::optional<uint32_t> fg,
                         std::optional<uint32_t> bg, bool transparentSpaces) override;
 
-  OverlayId createOverlay(Rect area) override;
+  OverlayId createOverlay(Rect area, bool allowOverlap) override;
   bool destroyOverlay(OverlayId id) override;
   bool setOverlayVisible(OverlayId id, bool visible) override;
   ~NotcursesRenderer();

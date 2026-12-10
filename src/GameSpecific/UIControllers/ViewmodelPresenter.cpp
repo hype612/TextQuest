@@ -1,6 +1,5 @@
 #include "../Headers/ViewmodelPresenter.h"
 #include "../../Headers/UIElement.h"
-#include <algorithm>
 
 namespace {
 constexpr unsigned int width = 24;
@@ -10,7 +9,6 @@ constexpr uint32_t muzzle_color = 0x50FF50;
 constexpr float recoil_seconds = 0.05f;
 constexpr float settle_seconds = 0.10f; // end of the animation
 constexpr float tint_seconds = 0.10f;
-constexpr int min_x = 52; // right of the health bar
 
 const std::vector<std::string> art = {
     "        .-########-.",    "        |||::::::|||",
@@ -46,7 +44,7 @@ ViewmodelPresenter::ViewmodelPresenter(UIManager &ui, UIElementHandle handle)
 }
 
 Rect ViewmodelPresenter::area(int screenWidth, int screenHeight) {
-  int x = std::max(min_x, (screenWidth - static_cast<int>(width)) / 2);
+  int x = (screenWidth - static_cast<int>(width)) / 2;
   return Rect{x, screenHeight - static_cast<int>(height) - 1, width, height};
 }
 
