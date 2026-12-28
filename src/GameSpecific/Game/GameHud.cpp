@@ -1,25 +1,24 @@
 #include "GameHud.h"
+#include <algorithm>
 #include <vector>
 
 GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
-                 int playerMaxHp) {
-  // Health bar
-  Rect hbArea{1, scr.y - 3, 50, 3};
-  Rect hbWritable{1, 1, 48, 1};
+                 int playerMaxHp)
+    : GameHud(ui, scr, built, playerMaxHp, playerMaxHp) {}
+
+GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
+                 int playerMaxHp, int currentHp) {
+  // Health bar, bottom-left. It gets the room left of the centred viewmodel:
+  // 50 wide from 128 columns on, narrower below. The - 2 is the bar's own x = 1
+  // plus one empty column, as overlays must not touch.
+  const Rect vmArea = ViewmodelPresenter::area(scr.x, scr.y);
+  const int hbW = std::clamp(vmArea.x - 2, 12, 50);
+  Rect hbArea{1, scr.y - 3, static_cast<unsigned int>(hbW), 3};
+  Rect hbWritable{1, 1, hbArea.width - 2, 1};
   UIElementHandle hbHandle = ui.addElement(
       UIElement(hbArea, hbWritable, HealthBarPresenter::design(hbArea)));
   _healthBar = std::make_unique<HealthBarPresenter>(ui, hbHandle, playerMaxHp);
-
-  // Demon state debug display
-  Rect stateArea{2, scr.y - 7, 30, 3};
-  Rect stateWritable{1, 1, 28, 1};
-  UIElementHandle stateHandle = ui.addElement(UIElement(
-      stateArea, stateWritable, IstvanStatePresenter::design(stateArea)));
-  // Hidden until Istvan first notices the player (see IstvanStatePresenter).
-  ui.setVisible(stateHandle, false);
-  _istvanState = std::make_unique<IstvanStatePresenter>(ui, stateHandle);
-  if (built.istvanCtrl)
-    built.istvanCtrl->setStateObserver(_istvanState.get());
+  _healthBar->onHealthChanged(currentHp);
 
   // Minimap, top-right corner
   const int mmW = 25, mmH = 13;
@@ -32,17 +31,35 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
 
   // Damage feedback: the player has a single health observer, so fan out to
   // the bar and the flash.
-  _damageFlash = std::make_unique<DamageFlashPresenter>(
-      ui, std::vector<UIElementHandle>{hbHandle, stateHandle, mmHandle},
-      playerMaxHp);
+  std::vector<UIElementHandle> flashing{hbHandle, mmHandle};
+
+  // Boss health bar, top centre, on row 4 so that it passes under the engine's
+  // debug overlay (rows 1-3). The minimap limits the centred width, as overlays
+  // must not overlap or even touch: 26 at 80 columns, 50 from 104 on.
+  if (built.enemyCtrl) {
+    const int bossW = std::clamp(scr.x - 2 * (mmW + 2), 12, 50);
+    Rect bossArea{(scr.x - bossW) / 2, 4, static_cast<unsigned int>(bossW), 3};
+    Rect bossWritable{1, 1, bossArea.width - 2, 1};
+    UIElementHandle bossHandle = ui.addElement(UIElement(
+        bossArea, bossWritable, HealthBarPresenter::design(bossArea)));
+    ui.setVisible(bossHandle, false);
+    _bossHealth = std::make_unique<BossHealthPresenter>(ui, bossHandle,
+                                                        built.enemyMaxHp);
+    built.enemyCtrl->setStateObserver(_bossHealth.get());
+    built.enemyCtrl->setHealthObserver(_bossHealth.get());
+    flashing.push_back(bossHandle);
+  }
+
+  _damageFlash =
+      std::make_unique<DamageFlashPresenter>(ui, flashing, currentHp);
   _healthFanOut = std::make_unique<HealthObserverFanOut>();
   _healthFanOut->add(_healthBar.get());
   _healthFanOut->add(_damageFlash.get());
   built.playerCtrl->setHealthObserver(_healthFanOut.get());
 
   // Weapon viewmodel, bottom-centre
-  UIElementHandle vmHandle = ui.addElement(
-      ViewmodelPresenter::makeElement(ViewmodelPresenter::area(scr.x, scr.y)));
+  UIElementHandle vmHandle =
+      ui.addElement(ViewmodelPresenter::makeElement(vmArea));
   _viewmodel = std::make_unique<ViewmodelPresenter>(ui, vmHandle);
   built.playerCtrl->setShootObserver(_viewmodel.get());
 }

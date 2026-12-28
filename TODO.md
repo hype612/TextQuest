@@ -49,11 +49,11 @@ Remaining:
   small fan-out observer that forwards to both the health bar and the flash presenter.
   Create it in `buildHud` and keep the destruction order (presenters before `UIManager`).
 - [ ] Optional uses: persistent low-health tint on the health bar (needs "no expiry"),
-  tint on `IstvanStatePresenter` state change.
+  tint on `BossHealthPresenter` damage.
 - [ ] Update the UI section of `CLAUDE.md` with the color model, tick the "damage
   feedback" item in step 5 below.
 - Prep refactors worth doing alongside: a shared `boxDesign(Rect)` helper (the frame
-  design is copy-pasted in `HealthBarPresenter`, `IstvanStatePresenter`,
+  design is copy-pasted in `HealthBarPresenter`, `BossHealthPresenter`,
   `MinimapPresenter` and both menus in `TextQuestCore`), and simplifying the nested
   design/content branch in `UIManager::process`.
 - Out of scope: per-cell colors (e.g. different colors for `#` and `e` on the minimap) and
@@ -75,8 +75,8 @@ Remaining:
 ## Critical path (do in this order)
 
 ### 1. Enemy attacks and states (~4-6 h)
-- [x] Give `IstvanBehaviorController` states: idle, chase, attack
-  (`src/GameSpecific/EntityControllers/IstvanBehaviorController.cpp`).
+- [x] Give `EnemyBehaviorController` states: idle, chase, attack
+  (`src/GameSpecific/EntityControllers/EnemyBehaviorController.cpp`).
 - [x] In attack, call `self.setShooting(true)` on a cooldown, like the player's `_shootcd`.
   This reaches `PlayerBehaviorController::onHit`, which drives the health bar.
 - [x] Wall line-of-sight for enemies: `EntityManager::resolveVisibility` already does a
@@ -84,7 +84,7 @@ Remaining:
   `onVisible` never shoots through a wall.
 - [x] (Separate gameplay bug, optional) `resolveProjectiles` has no wall check, so the
   player's shots can hit enemies behind walls.
-- [x] Remove the per-frame `Logger` call in `IstvanBehaviorController::Tick` (log spam),
+- [x] Remove the per-frame `Logger` call in `EnemyBehaviorController::Tick` (log spam),
   initialise `_target`, `_targetAngle` and `_a_idx`, and stop `onCollision` from
   damaging the enemy itself when it touches an entity.
 - Done when: an enemy in view walks up, stops, and drains the player's health bar.
@@ -146,17 +146,13 @@ Remaining:
   Done as `TextQuestCore` (`src/GameSpecific/Game/`), a concrete class with no interface.
 - [x] Add header dependency tracking to the `Makefile` (`-MMD -MP`) (~0.5 h).
 - [x] `~GameEngine` does not `delete _uimanager` (~0.25 h).
-- [ ] Delete, or clearly mark, the stale `Windows*` and `NCurses*` files (~1 h).
+- [x] Delete the stale `Windows*` and `NCurses*` files (no longer in the tree).
 - [ ] Turn `CLAUDE.md` and the design decisions (presenter/observer UI, intent-based
   movement, composition over subclassing) into the thesis architecture section (~4-8 h).
 - [ ] Optional: a few tests, e.g. for `HealthBarPresenter::renderBar` and map generation.
-- [ ] Out of scope for now: invert control of the frame loop. `GameEngine::run_game` owns
-  the loop today and the game hooks in through callbacks (`setOnFrame`, `setOnSceneOver`,
-  `setPostSceneOver`, `runMenu`). Instead, the engine should expose what one iteration
-  does (input, scene process, render, UI flush) as a public tick/process call, and the
-  game runs its own loop and calls it. That removes most of the callbacks, e.g. the
-  minimap `update()` would just be called from the game's loop, and menus would no longer
-  need a separate `runMenu` loop.
+- [x] Invert control of the frame loop: done. `TextQuestCore::gameLoop` owns the loop and
+  the clock and calls `GameEngine::update(dt)` / `render(dt)`; the callbacks and `runMenu`
+  are gone.
 
 ### 7. Stretch: sprite facing and state animation (~6-8 h, not in the proposal)
 Only start this after steps 1-6 are done, and only if still on schedule at the Oct 18
@@ -165,7 +161,7 @@ decision point. It must be finished before the Oct 25 feature freeze, otherwise 
   between the entity's facing and the direction to the camera, so the player can tell
   whether an enemy faces them (~2-3 h).
 - [ ] State-based animation component: per-state frame lists (idle, chase, attack, dead),
-  a frame timer, driven by the state `IstvanBehaviorController` already exposes (~4-5 h).
+  a frame timer, driven by the state `EnemyBehaviorController` already exposes (~4-5 h).
 - [ ] Texture storage per entity becomes `state -> facing -> frame -> shading`; extend
   `TexGen.py` accordingly. Build the small version first, generalise later.
 - Art: AI-generated or sourced from elsewhere. Record the source and licence of every
@@ -174,7 +170,7 @@ decision point. It must be finished before the Oct 25 feature freeze, otherwise 
   faces the player versus away.
 
 ## Known issues (small, fix opportunistically)
-- [ ] In `GameEngine::run_game`, `_uimanager->process()` runs after `PrintBuffer()`,
+- [ ] In `GameEngine::render`, `_uimanager->process()` runs after `PrintBuffer()`,
   so overlay changes show one frame late. Move it before `PrintBuffer()`.
 - [x] `sceneMan.AddEntity(p)` leaves the caller's `Entity` moved-from. Anything done to
   the local after that (e.g. `p.setHealth(50)`) is lost. Use `entityAtId(...)`.
@@ -243,7 +239,7 @@ can be carried from one scene to the next. Nothing here is implemented yet.
   `RenderAssetManager` to the new scene (member bound at construction -> `optional` or
   `rebind`), reapply the stored shading settings, clear `_sceneOverFired`, check the
   camera is set.
-- [TBD] Move the scene-over callback from the engine to the scene:
+- [x] (moot: the scene-over callback no longer exists, the game loop checks `sceneOver()`) Move the scene-over callback from the engine to the scene:
   `SceneManager::setOnSceneOver(std::function<void(bool won)>)`. The engine keeps only the
   fire-once boolean and calls it from the existing scene-over branch (after `process()`).
 - [x] `SceneManager::extractPlayer()`: move the player `Entity` out and reset its ID to -1.
@@ -256,7 +252,7 @@ can be carried from one scene to the next. Nothing here is implemented yet.
 - [ ] Reset input state (`_quitPressed`, held keys) on scene swap.
 - [x] `IRenderer::destroyOverlay` (+ notcurses implementation) and
   `UIManager::removeElement`, plus `UIManager::clear()`. On restart `startScene` clears
-  every overlay and rebuilds the whole HUD (health bar and Istvan state display) together
+  every overlay and rebuilds the whole HUD (health bar and Enemy state display) together
   with the scene, so the presenters are re-attached to the new controllers.
 - [ ] Game side (`src/GameSpecific/Game/TextQuestCore.cpp`): split `main` into per-level builders returning a
   `shared_ptr<SceneManager>`. Each sets its own win condition, on-over and restart

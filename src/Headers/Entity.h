@@ -8,7 +8,7 @@
 
 #include "IBehaviorController.h"
 #include "ICollidable.h"
-#include "MoveDirection.h"
+#include "EntityAction.h"
 #include "TextureMapper.h"
 #include "Transform.h"
 #include "Vec2f.h"
@@ -19,11 +19,12 @@ public:
   // Constructors
   // =============
   Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
-         std::string *tex, int initHP, float collisionRadius, float hitRadius,
-         bool isPlayer, float fov_in_deg, float viewDistance);
+         std::string *tex, int initHP, int maxHP, int damage,
+         float collisionRadius, float hitRadius, bool isPlayer, float fov_in_deg, float viewDistance);
   Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
-         const std::vector<std::string> &texVec, int initHP, float collisionRadius,
-         float hitRadius, bool isPlayer, float fov_in_deg, float viewDistance);
+         const std::vector<std::string> &texVec, int initHP, int maxHP,
+         int damage, float collisionRadius, float hitRadius, bool isPlayer,
+         float fov_in_deg, float viewDistance);
   Entity() = delete;
 
   // =============
@@ -46,20 +47,22 @@ public:
   const Transform &transform() const;
   float collisionCooldown() const;
 
-  std::string getTexture() const;
-  std::string getTexColumnAt(int height, float hitpoint, int wallTop) const;
-  std::string getTexColumnAt(int height, float hitpoint, int wallTop,
-                             int shadingIdx) const;
-  std::vector<int> getMaskColumnAt(int height, float hitpoint);
-  const std::vector<int> &getTexMask() const;
+  std::string texture() const;
+  // One texture column scaled to `height` rows; only the rows
+  // [visibleTop, visibleBot) are returned. Same as TextureMapper::texColumnAt.
+  std::string texColumnAt(int height, float hitpoint, int visibleTop,
+                          int visibleBot) const;
+  std::string texColumnAt(int height, float hitpoint, int visibleTop,
+                          int visibleBot, int shadingIdx) const;
   std::string scaledTex(unsigned int width, unsigned int height,
                         int shadingIdx) const;
-  std::vector<int> scaledMask(unsigned int width, unsigned int height) const;
 
   int health() const;
+  // upper bound for healing; setHealth does not clamp to it
+  int maxHealth() const;
   bool shooting() const;
   int dmg() const;
-  float moveSpeedOnDir(MoveDirection direction) const;
+  float moveSpeedOnDir(EntityAction direction) const;
   // movement: walls and entity-vs-entity spacing
   float collisionRadius() const;
   // hitscan: how big the entity is as a projectile target
@@ -69,7 +72,6 @@ public:
   // Setters
   // =============
 
-  void move(float delta, MoveDirection dir);
   void setID(int id);
   // makes the entity adoptable by another EntityManager
   void clearID();
@@ -81,11 +83,11 @@ public:
   void addToX(float rval_x);
   void addToY(float rval_y);
   void addToAngle(float rval_a);
-  void addToMoveSpeedOnDirection(float new_speed, MoveDirection direction);
+  void addToMoveSpeedOnDirection(float new_speed, EntityAction direction);
   void addToMoveSpeedAllDirections(float new_speed);
   void addToTurnSpeedAlldirections(float new_speed);
 
-  void setMoveSpeedOnDirection(float new_speed, MoveDirection direction);
+  void setMoveSpeedOnDirection(float new_speed, EntityAction direction);
   void setMoveSpeedAllDirectons(float new_speed);
   void setTurnSpeedAlldirections(float new_speed);
 
@@ -94,6 +96,7 @@ private:
   Transform _transform;
   TextureMapper _texMapper;
   int _health;
+  int _maxHealth;
   float _collisionRadius;
   float _hitRadius;
   bool _isPlayer;
@@ -102,9 +105,9 @@ private:
   float _collisionCooldown = .2f;
   float _lastCollision = .0f;
   bool _isShooting = false;
-  int _dmg = 20;
+  int _dmg;
   std::unique_ptr<IBehaviorController> _behaviourCtrl;
-  std::array<float, moveDirectionCount> _directionalSpeeds;
+  std::array<float, entityActionCount> _directionalSpeeds{};
 };
 
 #endif // ENTITY_H

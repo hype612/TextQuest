@@ -1,7 +1,7 @@
-#pragma once
+#ifndef CELLULARAUTOMATA_H
+#define CELLULARAUTOMATA_H
 
-#include "bsp_node.hpp"
-#include <iosfwd>
+#include "Rect.h"
 #include <vector>
 
 enum class Tile { FLOOR, WALL };
@@ -13,10 +13,13 @@ public:
   CellularAutomata(int min_wall_neighbor_c, float noise_distribution,
                    const Rect &area);
 
-  void advanceGeneration();
+  // Starts from the given grid instead of random noise.
+  // Throws std::invalid_argument if `initial` is empty or its rows differ in
+  // length.
+  CellularAutomata(int min_wall_neighbor_c,
+                   std::vector<std::vector<Tile>> initial);
 
-  friend std::ostream &operator<<(std::ostream &os,
-                                  const CellularAutomata &ca);
+  void advanceGeneration();
 
   const std::vector<std::vector<Tile>> &currentGen() const { return _currGen; }
 
@@ -25,7 +28,8 @@ private:
 
   Rect _rect;
   int _min_w_nb_c;
-  int _noise_threshold;
   std::vector<std::vector<Tile>> _prevGen;
   std::vector<std::vector<Tile>> _currGen;
 };
+
+#endif // CELLULARAUTOMATA_H

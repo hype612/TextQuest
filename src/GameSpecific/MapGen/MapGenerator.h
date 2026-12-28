@@ -8,12 +8,12 @@
 #include <optional>
 #include <vector>
 
-constexpr int ideal_generation_num = 4;
+constexpr int ideal_generation_num = 5;
 
 enum class SpawnType { PLAYER, ENEMY, BOSS };
 struct SpawnPoint {
   SpawnType type;
-  vec2f pos; // world position: the middle of the spawn cell
+  vec2f pos; // middle of spawn cell
 };
 
 class MapGenerator {

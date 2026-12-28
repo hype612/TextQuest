@@ -6,7 +6,7 @@
 UIManager::UIManager(IRenderer &renderer) : _renderer(renderer) {}
 
 UIElementHandle UIManager::addElement(UIElement element) {
-  UIElementHandle handle = _renderer.createOverlay(element.area());
+  UIElementHandle handle = _renderer.createOverlay(element.area(), element.modal());
   if (handle == -1) {
     Logger::GetInstance()->log("addElement: UIElement could not be created.",
                                LogType::RENDER, LogLevel::ERROR);

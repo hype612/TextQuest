@@ -1,5 +1,15 @@
 #include "../Headers/Logger.h"
+#include <filesystem>
 #include <ios>
+#include <system_error>
+
+namespace {
+std::string logFilePath(const char *fileName) {
+  std::error_code ec;
+  std::filesystem::create_directories("./logs", ec);
+  return std::string("./logs/") + fileName;
+}
+}
 
 Logger *Logger::GetInstance() {
   if (instancePtr == nullptr) {
@@ -66,9 +76,12 @@ Logger::~Logger() {
 
 Logger *Logger::instancePtr = nullptr;
 LogLevel Logger::_logLv = LogLevel::INFO;
-std::ofstream Logger::_commonLog("./logs/common.log", std::ios_base::trunc);
-std::ofstream Logger::_coreLog("./logs/core.log", std::ios_base::trunc);
-std::ofstream Logger::_inputLog("./logs/input.log", std::ios_base::trunc);
-std::ofstream Logger::_renderLog("./logs/render.log", std::ios_base::trunc);
-std::ofstream Logger::_texprepLog("./logs/texprep.log", std::ios_base::trunc);
-std::ofstream Logger::_sceneLog("./logs/scene.log", std::ios_base::trunc);
+std::ofstream Logger::_commonLog(logFilePath("common.log"),
+                                 std::ios_base::trunc);
+std::ofstream Logger::_coreLog(logFilePath("core.log"), std::ios_base::trunc);
+std::ofstream Logger::_inputLog(logFilePath("input.log"), std::ios_base::trunc);
+std::ofstream Logger::_renderLog(logFilePath("render.log"),
+                                 std::ios_base::trunc);
+std::ofstream Logger::_texprepLog(logFilePath("texprep.log"),
+                                  std::ios_base::trunc);
+std::ofstream Logger::_sceneLog(logFilePath("scene.log"), std::ios_base::trunc);

@@ -9,7 +9,7 @@ RenderAssetManager::RenderAssetManager(const SceneManager &sceneMan)
     : _mapManager(sceneMan._mapManager),
       _entityManager(sceneMan._entityManager) {}
 
-int RenderAssetManager::getShadingIndex(float distance) const {
+int RenderAssetManager::shadingIndex(float distance) const {
   auto it = std::upper_bound(_shadingThresholds.begin(),
                              _shadingThresholds.end(), distance);
   return static_cast<int>(std::distance(_shadingThresholds.begin(), it));
@@ -28,13 +28,13 @@ std::string RenderAssetManager::charColumn(const TextureRequest &tRequest) {
         LogType::TEXPREP, LogLevel::WARNING);
     _distanceShadingEnabled = false;
   }
-  int shadingIdx = getShadingIndex(tRequest.distance);
+  int shadingIdx = shadingIndex(tRequest.distance);
   if (_distanceShadingEnabled)
-    col = _mapManager.getWallTexColumnAt(
+    col = _mapManager.wallTexColumnAt(
         tRequest.mapX, tRequest.mapY, tRequest.height, tRequest.hitPoint,
         tRequest.visibleTop, tRequest.visibleBot, shadingIdx);
   else
-    col = _mapManager.getWallTexColumnAt(
+    col = _mapManager.wallTexColumnAt(
         tRequest.mapX, tRequest.mapY, tRequest.height, tRequest.hitPoint,
         tRequest.visibleTop, tRequest.visibleBot);
 
@@ -44,8 +44,9 @@ std::string RenderAssetManager::charColumn(const TextureRequest &tRequest) {
 std::string RenderAssetManager::scaledEntityTex(int entityId, int width,
                                                 int height,
                                                 float distance) const {
+  int shade = (_distanceShadingEnabled == true) ? shadingIndex(distance) : 0;
   return _entityManager.scaledTexOfEntity(entityId, width, height,
-                                          getShadingIndex(distance));
+                                          shade);
 }
 
 void RenderAssetManager::setDistanceShading(bool enabled) {

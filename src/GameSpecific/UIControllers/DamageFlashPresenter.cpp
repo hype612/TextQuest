@@ -8,8 +8,8 @@ constexpr float flash_seconds = 0.25f;
 
 DamageFlashPresenter::DamageFlashPresenter(UIManager &ui,
                                            std::vector<UIElementHandle> handles,
-                                           int maxHealth)
-    : _ui(ui), _handles(std::move(handles)), _last(maxHealth) {}
+                                           int startHealth)
+    : _ui(ui), _handles(std::move(handles)), _last(startHealth) {}
 
 void DamageFlashPresenter::onHealthChanged(int current) {
   bool damaged = current < _last;

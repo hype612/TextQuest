@@ -1,7 +1,7 @@
 #ifndef SCENEBUILDER_H
 #define SCENEBUILDER_H
 
-#include "../Headers/IstvanBehaviorController.h"
+#include "../Headers/EnemyBehaviorController.h"
 #include "../Headers/PlayerBehaviorController.h"
 #include "../MapGen/cellularAutomata.hpp"
 #include "Difficulty.h"
@@ -22,15 +22,20 @@ public:
   // The controllers are owned by their entities inside the scene. The raw
   // pointers are handed out so the HUD can attach presenters to them.
   struct BuiltScene {
-    std::shared_ptr<SceneManager> scene;
+    std::unique_ptr<SceneManager> scene;
     PlayerBehaviorController *playerCtrl;
-    IstvanBehaviorController *istvanCtrl;
+    EnemyBehaviorController *enemyCtrl;
+    // Difficulty-scaled; 0 if no boss spawned.
+    int enemyMaxHp;
   };
 
   // `textureRoot` is the directory that holds one subdirectory per texture.
   SceneBuilder(IInputHandler &input, std::string textureRoot);
 
-  BuiltScene build(unsigned int seed, const Difficulty &difficulty);
+  // `bossCount` is the number of boss rooms to ask the map generator for. With
+  // 0 no boss spawns and `BuiltScene::enemyCtrl` is null.
+  BuiltScene build(unsigned int seed, const Difficulty &difficulty,
+                   int bossCount);
 
   int playerMaxHp() const { return _playerMaxHp; }
 

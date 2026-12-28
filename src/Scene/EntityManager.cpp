@@ -7,7 +7,6 @@
 #include "Transform.h"
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -20,8 +19,8 @@ EntityManager::EntityManager(IEntitySceneChannel &channel)
 void EntityManager::process(float delta) {
   resolveStates();
   resolveMovement(delta);
-  resolveProjectiles();
   resolveVisibility();
+  resolveProjectiles();
 }
 
 void EntityManager::resolveStates() {
@@ -55,7 +54,7 @@ void EntityManager::resolveProjectiles() {
 
       if (auto d = projectileHitDistSq(e.transform().position,
                                        other.transform().position,
-                                       other.hitRadius(), dir, 20.f)) {
+                                       other.hitRadius(), dir)) {
         if (*d < closest.second) {
           closest = {other.ID(), *d};
         }
@@ -204,13 +203,10 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
   vec2f sideDist{
       (stepDir.x == 1) ? mapPos.x + 1.f - origin.x : origin.x - mapPos.x,
       (stepDir.y == 1) ? mapPos.y + 1.f - origin.y : origin.y - mapPos.y};
-  if (sideDist.x <= 0.0001f)
-    sideDist.x = 1.f;
-  if (sideDist.y <= 0.0001f)
-    sideDist.y = 1.f;
   sideDist.x = sideDist.x * deltaDist.x;
   sideDist.y = sideDist.y * deltaDist.y;
-  while (!hitwall && rayLength < maxDist) {
+  while (!hitwall) {
+    // rayLength == distance at which the ray enters the new cell
     if (sideDist.x < sideDist.y) {
       rayLength = sideDist.x;
       sideDist.x += deltaDist.x;
@@ -220,6 +216,9 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
       sideDist.y += deltaDist.y;
       mapPos.y += stepDir.y;
     }
+    // cells entered at or beyond maxDist are behind the target
+    if (rayLength >= maxDist)
+      break;
 
     if (!_sceneChannel.canMoveTo({mapPos.x, mapPos.y}, 0.f)) {
       hitwall = true;
@@ -230,10 +229,7 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
 
 std::optional<float>
 EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
-                                   vec2f dir, float max_dist) {
-  if (dir.x * dir.x + dir.y * dir.y - 1.f >= 0.0001f) {
-    return std::nullopt;
-  }
+                                   vec2f dir) {
   vec2f to_delta = target - origin;
   float cross = to_delta.cross(dir);
 
@@ -243,7 +239,7 @@ EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
 
   float dot = to_delta.dot(dir);
 
-  if (dot < -hit_delta || dot > max_dist + hit_delta) {
+  if (dot < -hit_delta) {
     return std::nullopt;
   }
 
@@ -256,7 +252,7 @@ EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
 // Container Getters
 // ================================
 
-int EntityManager::getEntityIdAtPos(int coord_x, int coord_y) const {
+int EntityManager::entityIdAt(int coord_x, int coord_y) const {
   for (const Entity &e : _entityContainer) {
     if (e.transform().position.x == coord_x &&
         e.transform().position.y == coord_y)
@@ -266,7 +262,7 @@ int EntityManager::getEntityIdAtPos(int coord_x, int coord_y) const {
   return -1;
 }
 
-int EntityManager::getEntityCount() const { return _entityContainer.size(); }
+int EntityManager::entityCount() const { return _entityContainer.size(); }
 
 const std::deque<Entity> &EntityManager::entities() const {
   return _entityContainer;
@@ -311,23 +307,6 @@ void EntityManager::removeAllEntities() {
 // for renderer
 // ================================
 
-std::string EntityManager::getCurrentEntityTexture(int EntityId) const {
-  return _entityContainer[EntityId].getTexture();
-}
-
-std::string EntityManager::getCurrentEntityTexture(const Entity &entity) const {
-  return entity.getTexture();
-}
-
-const std::vector<int> &
-EntityManager::getCurrentEntityTexMask(int EntityId) const {
-  return _entityContainer[EntityId].getTexMask();
-}
-
-const std::vector<int> &
-EntityManager::getCurrentEntityTexMask(const Entity &entity) const {
-  return entity.getTexMask();
-}
 std::string EntityManager::scaledTexOfEntity(int entityId, unsigned int width,
                                              unsigned int height,
                                              int shadingIdx) const {
@@ -338,17 +317,6 @@ std::string EntityManager::scaledTexOfEntity(int entityId, unsigned int width,
     throw(std::out_of_range("Entity outside of container size."));
   }
   return _entityContainer[entityId].scaledTex(width, height, shadingIdx);
-}
-std::vector<int> EntityManager::scaledMaskOfEntity(int entityId,
-                                                   unsigned int width,
-                                                   unsigned int height) const {
-  if (entityId < 0 ||
-      static_cast<unsigned int>(entityId) >= _entityContainer.size()) {
-    Logger::GetInstance()->log("Entity outside of container size.",
-                               LogType::RENDER, LogLevel::ERROR);
-    throw(std::out_of_range("Entity outside of container size."));
-  }
-  return _entityContainer[entityId].scaledMask(width, height);
 }
 std::vector<EntityDistance>
 EntityManager::entitiesSortedByDistanceTo(const vec2f &target) const {

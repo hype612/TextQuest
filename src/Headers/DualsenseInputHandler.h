@@ -3,7 +3,7 @@
 
 #include "IInputHandler.h"
 
-#include "MoveDirection.h"
+#include "EntityAction.h"
 #include <array>
 #include <cstdint>
 #include <fcntl.h>
@@ -11,15 +11,17 @@
 #include <libudev.h>
 #include <linux/input-event-codes.h>
 #include <unistd.h>
+#include <unordered_set>
 
 class DualsenseInputHandler : public IInputHandler {
 public:
   void Init() override;
   void ReceiveInput() override;
-  float keyDown(MoveDirection dir) const override;
+  float keyDown(EntityAction dir) const override;
   // fallback way to query raw key states w/o
   // routing through enums
   bool rawKeyPressed(uint32_t key) const override;
+  void resetInputState() override;
   ~DualsenseInputHandler();
 
 private:
@@ -32,25 +34,16 @@ private:
   float normalize_analog_input(int axisCode, int rawInput);
 
   libevdev *_gamepad = nullptr;
-  std::array<float, moveDirectionCount + 1> _mvmtKeyStates{};
+  std::array<float, entityActionCount> _mvmtKeyStates{};
   std::array<libevdev *, 3> _dualsense_devs{};
 
-  // notcurses key ids (Unicode codepoints) that rawKeyPressed understands
-  const uint32_t _keyOne = '1';
-  const uint32_t _keyTwo = '2';
-  const uint32_t _keyThree = '3';
-  const uint32_t _keyX = 'x';
-
-  // true only for the frame in which the options button went down
-  bool _optionsPressed = false;
+  // notcurses key ids (Unicode codepoints) of the buttons that went down during
+  // the last ReceiveInput(), queried through rawKeyPressed
+  std::unordered_set<uint32_t> _pressedThisFrame;
 
   // dualsense identifiers
   const char *_ds_vendor_id = "054c";
   const char *_ds_product_id = "0ce6";
-
-  bool _triangle_pressed = false;
-  bool _circle_pressed = false;
-  bool _cross_pressed = false;
 
   // analog abs info
   int _ls_min_x;

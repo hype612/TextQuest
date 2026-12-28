@@ -1,5 +1,6 @@
 #include "Menus.h"
 #include <string>
+#include <utility>
 #include <vector>
 
 Menus::Menus(GameEngine &ge, UIManager &ui, IInputHandler &input)
@@ -28,19 +29,20 @@ Menus::MenuChoice Menus::showStart(std::optional<unsigned int> savedSeed) {
                        lastSeedLine, "  3) Exit"});
 
   MenuChoice choice = MenuChoice::EXIT;
-  _ge.runMenu([&]() {
+  while (true) {
+    _ge.update(0.f);
     if (_input.rawKeyPressed('1')) {
       choice = MenuChoice::NEW_GAME;
-      return false;
+      break;
     }
     if (savedSeed && _input.rawKeyPressed('2')) {
       choice = MenuChoice::LAST_SEED;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('3') || _input.rawKeyPressed('x'))
-      return false;
-    return true;
-  });
+      break;
+    _ge.render(0.f);
+  }
   _ui.removeElement(handle);
   return choice;
 }
@@ -52,23 +54,24 @@ std::optional<Difficulty> Menus::showDifficulty() {
         {"  SELECT DIFFICULTY", "", "  1) Easy", "  2) Normal", "  3) Hard"});
 
   std::optional<Difficulty> picked;
-  _ge.runMenu([&]() {
+  while (true) {
+    _ge.update(0.f);
     if (_input.rawKeyPressed('1')) {
       picked = EASY;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('2')) {
       picked = NORMAL;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('3')) {
       picked = HARD;
-      return false;
+      break;
     }
     if (_input.rawKeyPressed('x'))
-      return false;
-    return true;
-  });
+      break;
+    _ge.render(0.f);
+  }
   _ui.removeElement(handle);
   return picked;
 }
@@ -76,7 +79,9 @@ std::optional<Difficulty> Menus::showDifficulty() {
 void Menus::showEnd(bool won) {
   hideEnd();
   // 3 writable rows: the result, a blank row and the key hint.
-  UIElementHandle handle = _ui.addElement(makeBox(30, 5));
+  UIElement box = makeBox(30, 5);
+  box.setModal(); // drawn over the HUD
+  UIElementHandle handle = _ui.addElement(std::move(box));
   UIElement *el = _ui.elementAt(handle);
   if (!el)
     return;
@@ -87,7 +92,8 @@ void Menus::showEnd(bool won) {
     return std::string(pad > 0 ? pad : 0, ' ') + line;
   };
   el->updateContent({centered(won ? "YOU WON" : "YOU DIED"), "",
-                     centered("r = retry    x = quit")});
+                     centered(won ? "c = continue    x = quit"
+                                  : "r = retry    x = quit")});
 }
 
 void Menus::hideEnd() {

@@ -15,7 +15,6 @@ public:
   void Init() override;
   void OverwriteBuffer(char *newBuffer) override;
   void PrintBuffer() const override;
-  void PrintDebugInfo(const std::vector<std::string> &nfo) override;
   vec2i screenSize() const override;
   int screenHeight() const override;
   int screenWidth() const override;
@@ -32,7 +31,7 @@ public:
                         std::optional<uint32_t> fg,
                         std::optional<uint32_t> bg, bool transparentSpaces) override;
 
-  OverlayId createOverlay(Rect area) override;
+  OverlayId createOverlay(Rect area, bool allowOverlap) override;
   bool destroyOverlay(OverlayId id) override;
   bool setOverlayVisible(OverlayId id, bool visible) override;
   ~NotcursesRenderer();
@@ -45,8 +44,6 @@ private:
 
   char *_screenBuffer;
   std::shared_ptr<notcurses> _nc;
-  // does NOT contain the default plane
-  ncplane *_debugPlane;
   struct Overlay {
     ncplane *plane;
     // The area the overlay was created with. The plane itself is moved

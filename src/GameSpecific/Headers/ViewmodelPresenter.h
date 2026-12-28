@@ -12,7 +12,7 @@ class ViewmodelPresenter : public IShootObserver {
 public:
   ViewmodelPresenter(UIManager &ui, UIElementHandle handle);
 
-  // Overlay rectangle for the given screen size. Kept clear of the health bar.
+  // Overlay rectangle for the given screen size. Horizontally centred.
   static Rect area(int screenWidth, int screenHeight);
   static UIElement makeElement(const Rect &area);
 

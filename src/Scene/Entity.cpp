@@ -2,6 +2,8 @@
 #include "../Headers/IBehaviorController.h"
 #include "../Headers/ICollidable.h"
 #include "../Headers/Vec2f.h"
+#include "Logger.h"
+#include "EntityAction.h"
 #include <cmath>
 
 // =============
@@ -10,23 +12,26 @@
 
 Entity::Entity(std::unique_ptr<IBehaviorController> behaviourCtrl,
                Transform pos, std::string *tex, int initHP,
-               float collisionRadius, float hitRadius, bool isPlayer,
-               float fov_in_deg, float viewDistance)
+               int maxHP, int damage, float collisionRadius, float hitRadius,
+               bool isPlayer, float fov_in_deg, float viewDistance)
     : _id(-1), _transform(pos), _texMapper(*tex), _health(initHP),
+      _maxHealth(maxHP),
       _collisionRadius(collisionRadius), _hitRadius(hitRadius),
-      _isPlayer(isPlayer),
-      _fov(fov_in_deg * std::numbers::pi_v<float> / 180),
-      _viewDistance(viewDistance), _behaviourCtrl(std::move(behaviourCtrl)) {}
+      _isPlayer(isPlayer), _fov(fov_in_deg * std::numbers::pi_v<float> / 180),
+      _viewDistance(viewDistance), _dmg(damage),
+      _behaviourCtrl(std::move(behaviourCtrl)) {}
 
 Entity::Entity(std::unique_ptr<IBehaviorController> behaviourCtrl,
-               Transform pos, const std::vector<std::string> &texVec, int initHP,
-               float collisionRadius, float hitRadius, bool isPlayer,
-               float fov_in_deg, float viewDistance)
+               Transform pos, const std::vector<std::string> &texVec,
+               int initHP, int maxHP, int damage,
+               float collisionRadius, float hitRadius, bool isPlayer, float fov_in_deg,
+               float viewDistance)
     : _id(-1), _transform(pos), _texMapper(texVec), _health(initHP),
+      _maxHealth(maxHP),
       _collisionRadius(collisionRadius), _hitRadius(hitRadius),
-      _isPlayer(isPlayer),
-      _fov(fov_in_deg * std::numbers::pi_v<float> / 180),
-      _viewDistance(viewDistance), _behaviourCtrl(std::move(behaviourCtrl)) {}
+      _isPlayer(isPlayer), _fov(fov_in_deg * std::numbers::pi_v<float> / 180),
+      _viewDistance(viewDistance), _dmg(damage),
+      _behaviourCtrl(std::move(behaviourCtrl)) {}
 // =============
 // Process
 // =============
@@ -59,38 +64,28 @@ float Entity::viewDistance() const { return _viewDistance; }
 float Entity::fov() const { return _fov; }
 const Transform &Entity::transform() const { return _transform; }
 float Entity::collisionCooldown() const { return _collisionCooldown; }
-std::string Entity::getTexture() const { return _texMapper.getTexture(); }
+std::string Entity::texture() const { return _texMapper.texture(); }
 
-const std::vector<int> &Entity::getTexMask() const {
-  return _texMapper.getMask();
+std::string Entity::texColumnAt(int height, float hitpoint, int visibleTop,
+                                int visibleBot) const {
+  return _texMapper.texColumnAt(height, hitpoint, visibleTop, visibleBot);
 }
 
-std::string Entity::getTexColumnAt(int height, float hitpoint,
-                                   int wallTop) const {
-  return getTexColumnAt(height, hitpoint, wallTop, 0);
-}
-
-std::string Entity::getTexColumnAt(int height, float hitpoint, int wallTop,
-                                   int shadingIdx) const {
-  return _texMapper.getTexColumnAt(height, hitpoint, wallTop, shadingIdx);
-}
-
-std::vector<int> Entity::getMaskColumnAt(int height, float hitpoint) {
-  return _texMapper.getMaskColumnAt(height, hitpoint);
+std::string Entity::texColumnAt(int height, float hitpoint, int visibleTop,
+                                int visibleBot, int shadingIdx) const {
+  return _texMapper.texColumnAt(height, hitpoint, visibleTop, visibleBot,
+                                shadingIdx);
 }
 
 std::string Entity::scaledTex(unsigned int width, unsigned int height,
                               int shadingIdx) const {
   return _texMapper.scaledTex(width, height, shadingIdx);
 }
-std::vector<int> Entity::scaledMask(unsigned int width,
-                                    unsigned int height) const {
-  return _texMapper.scaledMask(width, height);
-}
 int Entity::health() const { return _health; }
+int Entity::maxHealth() const { return _maxHealth; }
 bool Entity::shooting() const { return _isShooting; }
 int Entity::dmg() const { return _dmg; }
-float Entity::moveSpeedOnDir(MoveDirection direction) const {
+float Entity::moveSpeedOnDir(EntityAction direction) const {
   return _directionalSpeeds[static_cast<int>(direction)];
 }
 
@@ -108,82 +103,49 @@ void Entity::addToY(float rval_y) { _transform.position.y += rval_y; }
 void Entity::addToAngle(float rval_a) { _transform.angle += rval_a; }
 
 void Entity::addToMoveSpeedOnDirection(float new_speed,
-                                       MoveDirection direction) {
+                                       EntityAction direction) {
+  if (direction == EntityAction::SHOOT) {
+    Logger::GetInstance()->log(
+        "addToMoveSpeedOnDirection: called with SHOOT. Ignoring.",
+        LogType::SCENE, LogLevel::WARNING);
+    return;
+  }
   _directionalSpeeds[static_cast<int>(direction)] += new_speed;
 }
 
 void Entity::addToMoveSpeedAllDirections(float new_speed) {
-  _directionalSpeeds[static_cast<int>(MoveDirection::FORWARD)] += new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::BACKWARD)] += new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_LEFT)] += new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_RIGHT)] +=
+  _directionalSpeeds[static_cast<int>(EntityAction::FORWARD)] += new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::BACKWARD)] += new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::STRAFE_LEFT)] += new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::STRAFE_RIGHT)] +=
       new_speed;
 }
 void Entity::addToTurnSpeedAlldirections(float new_speed) {
-  _directionalSpeeds[static_cast<int>(MoveDirection::TURN_LEFT)] += new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::TURN_RIGHT)] += new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::TURN_LEFT)] += new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::TURN_RIGHT)] += new_speed;
 }
 
-void Entity::setMoveSpeedOnDirection(float new_speed, MoveDirection direction) {
+void Entity::setMoveSpeedOnDirection(float new_speed, EntityAction direction) {
+  if (direction == EntityAction::SHOOT) {
+    Logger::GetInstance()->log(
+        "setMoveSpeedOnDirection: called with SHOOT. Ignoring.", LogType::SCENE,
+        LogLevel::WARNING);
+    return;
+  }
   _directionalSpeeds[static_cast<int>(direction)] = new_speed;
 }
 
 void Entity::setMoveSpeedAllDirectons(float new_speed) {
-  _directionalSpeeds[static_cast<int>(MoveDirection::FORWARD)] = new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::BACKWARD)] = new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_LEFT)] = new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_RIGHT)] = new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::FORWARD)] = new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::BACKWARD)] = new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::STRAFE_LEFT)] = new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::STRAFE_RIGHT)] = new_speed;
 }
 void Entity::setTurnSpeedAlldirections(float new_speed) {
-  _directionalSpeeds[static_cast<int>(MoveDirection::TURN_LEFT)] = new_speed;
-  _directionalSpeeds[static_cast<int>(MoveDirection::TURN_RIGHT)] = new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::TURN_LEFT)] = new_speed;
+  _directionalSpeeds[static_cast<int>(EntityAction::TURN_RIGHT)] = new_speed;
 }
 
-void Entity::move(float delta, MoveDirection dir) {
-  switch (dir) {
-  case MoveDirection::FORWARD:
-    addToX(sin(_transform.angle) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::FORWARD)] *
-           delta);
-    addToY(cos(_transform.angle) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::FORWARD)] *
-           delta);
-    break;
-  case MoveDirection::BACKWARD:
-    addToX(-1 * sin(_transform.angle) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::BACKWARD)] *
-           delta);
-    addToY(-1 * cos(_transform.angle) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::BACKWARD)] *
-           delta);
-    break;
-  case MoveDirection::STRAFE_LEFT:
-    addToX(sin(_transform.angle - (3.14159f / 2.0f)) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_LEFT)] *
-           delta);
-    addToY(cos(_transform.angle - (3.14159f / 2.0f)) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_LEFT)] *
-           delta);
-    break;
-  case MoveDirection::STRAFE_RIGHT:
-    addToX(sin(_transform.angle + (3.14159f / 2.0f)) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_RIGHT)] *
-           delta);
-    addToY(cos(_transform.angle + (3.14159f / 2.0f)) *
-           _directionalSpeeds[static_cast<int>(MoveDirection::STRAFE_RIGHT)] *
-           delta);
-    break;
-  case MoveDirection::TURN_LEFT:
-    addToAngle(-1 *
-               _directionalSpeeds[static_cast<int>(MoveDirection::TURN_LEFT)] *
-               delta);
-    break;
-  case MoveDirection::TURN_RIGHT:
-    addToAngle(_directionalSpeeds[static_cast<int>(MoveDirection::TURN_RIGHT)] *
-               delta);
-    break;
-  }
-}
 
 void Entity::setID(int id) {
   if (_id == -1)

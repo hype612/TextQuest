@@ -19,10 +19,9 @@ public:
   virtual int screenHeight() const = 0;
   virtual int screenWidth() const = 0;
   virtual vec2i screenSize() const = 0;
-  virtual void PrintDebugInfo(const std::vector<std::string> &nfo) = 0;
   virtual ~IRenderer() = default;
 
-  virtual OverlayId createOverlay(Rect area) = 0;
+  virtual OverlayId createOverlay(Rect area, bool allowOverlap) = 0;
   // `fg` / `bg` are 0xRRGGBB colors applied to the cells written by the call
   // only. nullopt means the default color, not "keep whatever was there".
   virtual void setOverlay(OverlayId id,

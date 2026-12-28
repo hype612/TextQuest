@@ -34,8 +34,8 @@ public:
 
   // Map Related functions
   void initializeNewMap(std::string &map, int mapWidth, int mapHeight);
-  int getMapHeight() const;
-  int getMapWidth() const;
+  int mapHeight() const;
+  int mapWidth() const;
   bool isMapAvailable() const;
 
   void uploadTextureForWall(const char &mapChar, std::string &wallTex);

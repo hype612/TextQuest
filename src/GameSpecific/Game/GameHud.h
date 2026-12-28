@@ -1,10 +1,10 @@
 #ifndef GAMEHUD_H
 #define GAMEHUD_H
 
+#include "../Headers/BossHealthPresenter.h"
 #include "../Headers/DamageFlashPresenter.h"
 #include "../Headers/HealthBarPresenter.h"
 #include "../Headers/HealthObserverFanOut.h"
-#include "../Headers/IstvanStatePresenter.h"
 #include "../Headers/MinimapPresenter.h"
 #include "../Headers/ViewmodelPresenter.h"
 #include "SceneBuilder.h"
@@ -15,6 +15,9 @@ class GameHud {
 public:
   GameHud(UIManager &ui, vec2i screen, SceneBuilder::BuiltScene &built,
           int playerMaxHp);
+  // For a player who does not start at full health.
+  GameHud(UIManager &ui, vec2i screen, SceneBuilder::BuiltScene &built,
+          int playerMaxHp, int currentHp);
 
   // Per-frame refresh of the parts that are not event-driven.
   void update(float dt);
@@ -26,7 +29,7 @@ public:
 
 private:
   std::unique_ptr<HealthBarPresenter> _healthBar;
-  std::unique_ptr<IstvanStatePresenter> _istvanState;
+  std::unique_ptr<BossHealthPresenter> _bossHealth;
   std::unique_ptr<MinimapPresenter> _minimap;
   std::unique_ptr<DamageFlashPresenter> _damageFlash;
   std::unique_ptr<ViewmodelPresenter> _viewmodel;

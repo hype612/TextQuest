@@ -4,6 +4,7 @@
 #include "EntityManager.h"
 #include <cstdlib>
 #include <iostream>
+#include <numbers>
 #include <vector>
 
 SceneManager::SceneManager() : _entityManager(*this), _mapManager() {}
@@ -29,8 +30,8 @@ void SceneManager::initializeNewMap(std::string &map, int mapWidth,
   _mapManager.uploadNewMap(map, mapWidth, mapHeight);
 }
 
-int SceneManager::getMapHeight() const { return _mapManager.mapHeight(); }
-int SceneManager::getMapWidth() const { return _mapManager.mapWidth(); }
+int SceneManager::mapHeight() const { return _mapManager.mapHeight(); }
+int SceneManager::mapWidth() const { return _mapManager.mapWidth(); }
 
 bool SceneManager::isMapAvailable() const {
   return _mapManager.isMapAvailable();
@@ -124,7 +125,7 @@ const Transform &SceneManager::cameraFollow() const {
 
 void SceneManager::setCameraFollow(const Transform &new_follow) {
   if (!_camera.has_value())
-    _camera.emplace(new_follow);
+    _camera.emplace(new_follow, std::numbers::pi_v<float> / 2.f); // 90 deg
   else
     _camera->setFollow(new_follow);
 }

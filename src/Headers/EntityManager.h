@@ -18,12 +18,9 @@ public:
   // ways to access items in container
   // ================================
 
-  int getEntityIdAtPos(int coordX, int coordY) const;
-  int getEntityCount() const;
+  int entityIdAt(int coordX, int coordY) const;
+  int entityCount() const;
   const std::deque<Entity> &entities() const;
-
-  // TODO: rework these so the ids are persistant.
-  // possibly implement swap-pop to save on time
 
   void addEntity(Entity &entity);
   void removeEntity(int id);
@@ -34,17 +31,9 @@ public:
   // ================================
   // for renderer
   // ================================
-
-  std::string getCurrentEntityTexture(int EntityId) const;
-  std::string getCurrentEntityTexture(const Entity &entity) const;
-  const std::vector<int> &getCurrentEntityTexMask(int EntityId) const;
-  const std::vector<int> &getCurrentEntityTexMask(const Entity &entity) const;
-
   std::string scaledTexOfEntity(int entityId, unsigned int width,
                                 unsigned int height, int shadingIdx) const;
-  std::vector<int> scaledMaskOfEntity(int entityId, unsigned int width,
-                                      unsigned int height) const;
-  // NOT descending
+  //  returns ascending
   std::vector<EntityDistance>
   entitiesSortedByDistanceTo(const vec2f &target) const;
 
@@ -54,9 +43,9 @@ private:
   void resolveMovement(float delta);
   void resolveVisibility();
 
+  // Dir must always be a unit vector
   std::optional<float> projectileHitDistSq(vec2f origin, vec2f target,
-                                           float hit_delta, vec2f dir,
-                                           float max_dist);
+                                           float hit_delta, vec2f dir);
   bool rayBlockedByWall(vec2f origin, vec2f dir, float maxDist) const;
 
   // deque because it does not reallocate

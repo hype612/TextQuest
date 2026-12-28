@@ -1,27 +1,21 @@
-#pragma once
+#ifndef BSPNODE_H
+#define BSPNODE_H
 
-#include <iosfwd>
+#include "Rect.h"
 #include <memory>
 
-#include "../../Headers/Rect.h"
-
-std::ostream &operator<<(std::ostream &o, const Rect &r);
-
 struct part_params {
-  float part_low_bound = 0.3f;
-  float part_high_bound = 0.7f;
-  int min_width = 10;
-  int min_height = 10;
-  int max_width = 20;
-  int max_height = 20;
+  float part_low_bound;
+  float part_high_bound;
+  int min_width;
+  int min_height;
+  int max_width;
+  int max_height;
 };
-
-enum split { HORIZONTAL = 0, VERTICAL = 1 };
 
 class BspNode {
 public:
   BspNode(Rect r, BspNode *parent, const part_params &pp);
-  void partition(const part_params &pp);
 
   const Rect &rect() const { return _rect; }
   const BspNode *left() const { return _l_child.get(); }
@@ -29,10 +23,14 @@ public:
   bool is_leaf() const { return !_l_child && !_r_child; }
 
 private:
+  enum split { HORIZONTAL = 0, VERTICAL = 1 };
   int partition_delim(int l, int h);
+  void partition(const part_params &pp, split s);
 
   BspNode *_parent = nullptr;
   std::unique_ptr<BspNode> _l_child;
   std::unique_ptr<BspNode> _r_child;
   Rect _rect;
 };
+
+#endif // BSPNODE_H

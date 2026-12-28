@@ -209,7 +209,7 @@ void MapGenerator::createRoom(const BspNode *node) {
   if (node->is_leaf()) {
     CellularAutomata ca(_ca_min_wall_neighbor_count, _ca_noise_distribution,
                         node->rect());
-    for (int i = 0; i <= ideal_generation_num; i++) {
+    for (int i = 0; i < ideal_generation_num; i++) {
       ca.advanceGeneration();
     }
     const Rect &r = node->rect();
@@ -233,7 +233,7 @@ vec2i MapGenerator::connectSubtree(const BspNode *node) {
       // room is too dense - recreate
       CellularAutomata ca(_ca_min_wall_neighbor_count, _ca_noise_distribution,
                           node->rect());
-      for (int i = 0; i <= ideal_generation_num; i++) {
+      for (int i = 0; i < ideal_generation_num; i++) {
         ca.advanceGeneration();
       }
       const Rect &r = node->rect();
@@ -243,6 +243,8 @@ vec2i MapGenerator::connectSubtree(const BspNode *node) {
           _map[r.y + y][r.x + x] = gen[y][x];
         }
       }
+      // the new room may have put floor on the map border
+      enforceBorder();
     }
     return floorcell;
   }
