@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for the small value types: vec2f, Rect, EntityDistance.
 #include "EntityDistance.h"
 #include "Rect.h"

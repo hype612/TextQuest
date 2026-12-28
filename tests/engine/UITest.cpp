@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for UIElement (dirty flags, timed overrides) and UIManager
 // (handles, what process() writes, removal), using FakeRenderer.
 #include "FakeRenderer.h"

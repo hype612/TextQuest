@@ -52,10 +52,11 @@ void SceneBuilder::spawnEnemy(const std::string &typeKey, SceneManager &scene,
   a.viewDistance *= difficulty.viewDistance;
   a.moveSpeed *= difficulty.enemySpeed;
   a.shootCooldown *= difficulty.attackCooldown;
+  a.healOnDeath *= difficulty.healOnDeath;
   a.reactionDelay *= difficulty.reactionDelay;
   a.missChance = std::clamp(a.missChance * difficulty.missChance, 0.f, 1.f);
 
-  Entity e(makeCtrl(a), Transform{pos, 1.f}, a.textures, a.health,
+  Entity e(makeCtrl(a), Transform{pos, 1.f}, a.textures, a.health, a.health,
            a.damage, a.collisionRadius, a.hitRadius, false, a.fovDegrees,
            a.viewDistance);
   e.setMoveSpeedAllDirectons(a.moveSpeed);
@@ -149,7 +150,7 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
                                              const Difficulty &difficulty,
                                              int bossCount) {
   Logger *l = Logger::GetInstance();
-  auto scene = std::make_shared<SceneManager>();
+  auto scene = std::make_unique<SceneManager>();
   SceneManager &sceneMan = *scene;
 
   // The whole build is deterministic per seed because everything draws from
@@ -181,7 +182,7 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
   l->log("before player construction", LogType::CORE, LogLevel::INFO);
   auto playerCtrl = std::make_unique<PlayerBehaviorController>(_input);
   PlayerBehaviorController *playerCtrlPtr = playerCtrl.get();
-  Entity p(std::move(playerCtrl), init, &intex, _playerMaxHp, 20, 0.15f, 0.3f,
+  Entity p(std::move(playerCtrl), init, &intex, _playerMaxHp, _playerMaxHp, 20, 0.15f, 0.3f,
            true, 0.f, 0.f);
   p.setMoveSpeedAllDirectons(3.5f);
   p.setTurnSpeedAlldirections(2.5f);
@@ -202,6 +203,7 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
       auto ctrl = std::make_unique<EnemyBehaviorController>(
           mg.generatePatrolPoints(spawnF, 3), a.shootCooldown, 3.f,
           a.reactionDelay, a.missChance);
+      ctrl->setHealOnDeath(playerCtrlPtr, a.healOnDeath);
       rawCtrl = ctrl.get();
       maxHp = a.health;
       return ctrl;
@@ -226,5 +228,5 @@ SceneBuilder::BuiltScene SceneBuilder::build(unsigned int seed,
   sceneMan.setCameraFollow(sceneMan.entityAtId(0).transform());
   sceneMan.setCameraFovDegrees(90);
   l->log("camera follow set", LogType::CORE, LogLevel::INFO);
-  return {scene, playerCtrlPtr, demonCtrlPtr, demonMaxHp};
+  return {std::move(scene), playerCtrlPtr, demonCtrlPtr, demonMaxHp};
 }

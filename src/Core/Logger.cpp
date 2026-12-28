@@ -4,15 +4,12 @@
 #include <system_error>
 
 namespace {
-// AI-assisted: creates ./logs before a log stream opens. The streams below are
-// opened during static initialization, so this must not throw: on failure the
-// stream just stays closed.
 std::string logFilePath(const char *fileName) {
   std::error_code ec;
   std::filesystem::create_directories("./logs", ec);
   return std::string("./logs/") + fileName;
 }
-} // namespace
+}
 
 Logger *Logger::GetInstance() {
   if (instancePtr == nullptr) {

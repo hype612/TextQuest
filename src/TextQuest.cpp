@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "Core.h"
 #include "GameSpecific/Game/TextQuestCore.h"
 #include <cstdlib>
@@ -26,11 +28,14 @@ static void runGame() {
                                 notcurses_stop);
   GameEngine ge(std::make_unique<NotcursesRenderer>(nc), std::make_unique<NotcursesInputHandler>(nc));
   const vec2i screen = ge.screenSize();
-  if (screen.x < minColumns || screen.y < minRows)
-    throw std::runtime_error(
+  if (screen.x < minColumns || screen.y < minRows) {
+    const std::string msg =
         "terminal is too small: " + std::to_string(screen.x) + "x" +
         std::to_string(screen.y) + ", at least " + std::to_string(minColumns) +
-        "x" + std::to_string(minRows) + " is needed");
+        "x" + std::to_string(minRows) + " is needed";
+    Logger::GetInstance()->log(msg, LogType::CORE, LogLevel::ERROR);
+    throw std::runtime_error(msg);
+  }
   // declared after ge, so it is destroyed first(presenters before UIManager)
   TextQuestCore game(ge);
   game.run();

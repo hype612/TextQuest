@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Tests for the ray-casting renderer and the sprite depth test. Both are private
 // to GameEngine, so each test renders a small hand-made scene through
 // GameEngine::render and inspects the frame FakeRenderer received.
@@ -61,32 +63,40 @@ int wallCount(const Frame &f, int x) {
 }
 
 // A scene whose camera follows a test-owned Transform. '#' is textured with 'W'.
+// The engine takes ownership of a scene, so every render() builds a new one.
 struct TestScene {
+  MapData map;
   Transform eye;
   ControllerScript script;
-  std::shared_ptr<SceneManager> scene = std::make_shared<SceneManager>();
+  std::vector<vec2f> sprites;
 
-  TestScene(const MapData &map, Transform camera) : eye(camera) {
-    loadMap(*scene, map);
-    const std::string row = "WWWW\n";
-    std::string tex = row + row + row + row;
-    scene->uploadTextureForWall('#', tex);
-    scene->setCameraFollow(eye);
-  }
+  TestScene(const MapData &map, Transform camera) : map(map), eye(camera) {}
 
   // An entity drawn as a block of 'S'.
-  void addSprite(vec2f pos) {
-    std::string tex = "S\n";
-    Entity e(std::make_unique<ScriptedController>(script), Transform{pos, 0.f},
-             &tex, 100, 20, 0.2f, 0.3f, false, 90.f, 10.f);
-    scene->AddEntity(e);
+  void addSprite(vec2f pos) { sprites.push_back(pos); }
+
+  std::unique_ptr<SceneManager> build() {
+    auto scene = std::make_unique<SceneManager>();
+    loadMap(*scene, map);
+    const std::string row = "WWWW\n";
+    std::string wall = row + row + row + row;
+    scene->uploadTextureForWall('#', wall);
+    scene->setCameraFollow(eye);
+    for (const vec2f &pos : sprites) {
+      std::string tex = "S\n";
+      Entity e(std::make_unique<ScriptedController>(script),
+               Transform{pos, 0.f}, &tex, 100, 100, 20, 0.2f, 0.3f, false, 90.f,
+               10.f);
+      scene->AddEntity(e);
+    }
+    return scene;
   }
 
   Frame render(int width = kWidth, int height = kHeight) {
     auto renderer = std::make_unique<FakeRenderer>(width, height);
     FakeRenderer *fake = renderer.get();
     GameEngine engine(std::move(renderer), std::make_unique<ScriptedInput>());
-    engine.setScene(scene);
+    engine.setScene(build());
     engine.update(kDt);
     engine.render(kDt);
     EXPECT_EQ(fake->overwriteCount, 1);
@@ -115,6 +125,15 @@ TEST(RayCaster, WallStraightAheadSitsBetweenCeilingAndFloor) {
   expectWallRows(f, kCentre, 6, 12);
   EXPECT_EQ(f.row(0), std::string(kWidth, ' '));           // ceiling
   EXPECT_EQ(f.row(kHeight - 1), std::string(kWidth, '#')); // nearest floor
+}
+
+TEST(RayCaster, FloorStartsDirectlyBelowTheWall) {
+  TestScene s(room(13, 7), {{6.5f, 4.f}, 0.f}); // wall rows 6..17
+
+  Frame f = s.render();
+
+  expectWallRows(f, kCentre, 6, 12);
+  EXPECT_EQ(f.at(kCentre, 18), '.'); // floor ramp, not a blank row
 }
 
 TEST(RayCaster, NearerWallIsTaller) {

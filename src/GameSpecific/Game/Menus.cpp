@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "Menus.h"
 #include <string>
 #include <utility>
@@ -92,7 +94,8 @@ void Menus::showEnd(bool won) {
     return std::string(pad > 0 ? pad : 0, ' ') + line;
   };
   el->updateContent({centered(won ? "YOU WON" : "YOU DIED"), "",
-                     centered("r = retry    x = quit")});
+                     centered(won ? "c = continue    x = quit"
+                                  : "r = retry    x = quit")});
 }
 
 void Menus::hideEnd() {

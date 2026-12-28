@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #ifndef TQ_TEST_RECORDINGOBSERVERS_H
 #define TQ_TEST_RECORDINGOBSERVERS_H
 

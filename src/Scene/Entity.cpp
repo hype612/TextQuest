@@ -12,9 +12,10 @@
 
 Entity::Entity(std::unique_ptr<IBehaviorController> behaviourCtrl,
                Transform pos, std::string *tex, int initHP,
-               int damage, float collisionRadius, float hitRadius,
+               int maxHP, int damage, float collisionRadius, float hitRadius,
                bool isPlayer, float fov_in_deg, float viewDistance)
     : _id(-1), _transform(pos), _texMapper(*tex), _health(initHP),
+      _maxHealth(maxHP),
       _collisionRadius(collisionRadius), _hitRadius(hitRadius),
       _isPlayer(isPlayer), _fov(fov_in_deg * std::numbers::pi_v<float> / 180),
       _viewDistance(viewDistance), _dmg(damage),
@@ -22,10 +23,11 @@ Entity::Entity(std::unique_ptr<IBehaviorController> behaviourCtrl,
 
 Entity::Entity(std::unique_ptr<IBehaviorController> behaviourCtrl,
                Transform pos, const std::vector<std::string> &texVec,
-               int initHP, int damage, float collisionRadius,
-               float hitRadius, bool isPlayer, float fov_in_deg,
+               int initHP, int maxHP, int damage,
+               float collisionRadius, float hitRadius, bool isPlayer, float fov_in_deg,
                float viewDistance)
     : _id(-1), _transform(pos), _texMapper(texVec), _health(initHP),
+      _maxHealth(maxHP),
       _collisionRadius(collisionRadius), _hitRadius(hitRadius),
       _isPlayer(isPlayer), _fov(fov_in_deg * std::numbers::pi_v<float> / 180),
       _viewDistance(viewDistance), _dmg(damage),
@@ -80,6 +82,7 @@ std::string Entity::scaledTex(unsigned int width, unsigned int height,
   return _texMapper.scaledTex(width, height, shadingIdx);
 }
 int Entity::health() const { return _health; }
+int Entity::maxHealth() const { return _maxHealth; }
 bool Entity::shooting() const { return _isShooting; }
 int Entity::dmg() const { return _dmg; }
 float Entity::moveSpeedOnDir(EntityAction direction) const {

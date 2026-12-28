@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #ifndef ENEMYBEHAVIORCONTROLLER_H
 #define ENEMYBEHAVIORCONTROLLER_H
 
@@ -8,6 +10,8 @@
 #include "IHealthObserver.h"
 #include <string>
 #include <vector>
+
+class PlayerBehaviorController;
 
 class EnemyBehaviorController : public IBehaviorController {
 public:
@@ -26,6 +30,12 @@ public:
   }
   void setHealthObserver(IHealthObserver *observer) {
     _healthObserver = observer;
+  }
+  // The player is healed by `amount` if their shot kills this enemy.
+  // Non-owning, same lifetime rule as the observers.
+  void setHealOnDeath(PlayerBehaviorController *player, unsigned int amount) {
+    _healTarget = player;
+    _healAmount = amount;
   }
 
 private:
@@ -53,6 +63,7 @@ private:
   Entity *_targetE;
   int _patrolIdx = 0;
   int _patrolDir = 1;
+  float _collisionWait = 0.f; // seconds left of standing still after a bump
   const float _patrolArriveDistSq = 0.04f;
   const float _patrolFaceTolerance = 0.3f;
   float _lastShot = 0.f;
@@ -63,6 +74,8 @@ private:
   const float _missChance; // 0..1
   IEnemyStateObserver *_stateObserver = nullptr;
   IHealthObserver *_healthObserver = nullptr;
+  PlayerBehaviorController *_healTarget = nullptr;
+  unsigned int _healAmount = 0;
 };
 
 #endif // ENEMYBEHAVIORCONTROLLER_H

@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for CellularAutomata. The rule tests start from a hand-made grid
 // ('#' = wall, '.' = floor) so the expected result can be worked out by hand.
 // The noise tests use srand() with a fixed seed.

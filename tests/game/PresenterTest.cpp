@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for the HUD presenters and HealthObserverFanOut, using a real
 // UIManager on a FakeRenderer. Results are read back from the UIElements.
 #include "FakeRenderer.h"

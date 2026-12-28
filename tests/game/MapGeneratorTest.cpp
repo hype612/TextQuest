@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Property tests for MapGenerator: instead of fixed expected maps, every seed
 // must satisfy the invariants the game relies on. The generator draws from the
 // global rand() and does not seed it, so each test seeds with srand(seed) and

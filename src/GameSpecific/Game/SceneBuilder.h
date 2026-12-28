@@ -22,7 +22,7 @@ public:
   // The controllers are owned by their entities inside the scene. The raw
   // pointers are handed out so the HUD can attach presenters to them.
   struct BuiltScene {
-    std::shared_ptr<SceneManager> scene;
+    std::unique_ptr<SceneManager> scene;
     PlayerBehaviorController *playerCtrl;
     EnemyBehaviorController *enemyCtrl;
     // Difficulty-scaled; 0 if no boss spawned.

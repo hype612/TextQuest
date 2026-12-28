@@ -19,11 +19,11 @@ public:
   // Constructors
   // =============
   Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
-         std::string *tex, int initHP, int damage, float collisionRadius,
-         float hitRadius, bool isPlayer, float fov_in_deg, float viewDistance);
+         std::string *tex, int initHP, int maxHP, int damage,
+         float collisionRadius, float hitRadius, bool isPlayer, float fov_in_deg, float viewDistance);
   Entity(std::unique_ptr<IBehaviorController> behaviourCtrl, Transform pos,
-         const std::vector<std::string> &texVec, int initHP, int damage,
-         float collisionRadius, float hitRadius, bool isPlayer,
+         const std::vector<std::string> &texVec, int initHP, int maxHP,
+         int damage, float collisionRadius, float hitRadius, bool isPlayer,
          float fov_in_deg, float viewDistance);
   Entity() = delete;
 
@@ -58,6 +58,8 @@ public:
                         int shadingIdx) const;
 
   int health() const;
+  // upper bound for healing; setHealth does not clamp to it
+  int maxHealth() const;
   bool shooting() const;
   int dmg() const;
   float moveSpeedOnDir(EntityAction direction) const;
@@ -94,6 +96,7 @@ private:
   Transform _transform;
   TextureMapper _texMapper;
   int _health;
+  int _maxHealth;
   float _collisionRadius;
   float _hitRadius;
   bool _isPlayer;

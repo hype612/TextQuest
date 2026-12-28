@@ -14,8 +14,8 @@
 
 class TextQuestCore {
 public:
-  // `textureRoot` holds one directory per texture (FeralGhoul, Cyberdemon, ...),
-  // `seedFile` stores the seed of the last map. Both are relative to the
+  // `textureRoot` holds one directory per texture (FeralGhoul, Cyberdemon,
+  // ...), `seedFile` stores the seed of the last map. Both are relative to the
   // working directory, so run from the repo root.
   explicit TextQuestCore(GameEngine &ge,
                          std::string textureRoot = "Resources/Textures/",
@@ -31,12 +31,15 @@ private:
   std::optional<unsigned int> loadLastSeed() const;
   void saveSeed(unsigned int seed) const;
 
-  void startScene();
+  // Builds and starts the current level, with the player at `startHp`.
+  void startScene(int startHp);
   // The frame loop. Runs until the player quits with x.
   void gameLoop();
 
-  // Seed of the current map. Kept so that retrying replays the same map.
+  // Seed of the run. Level n (0-based) is built from _seed + n, so restarting
+  // or replaying the seed gives the same sequence of maps.
   unsigned int _seed = 0;
+  unsigned int _level = 0;
 
   // True once the end screen has been shown for the current scene.
   bool _endShown = false;

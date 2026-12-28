@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "../Headers/Core.h"
 #include "../Headers/Camera.h"
 #include "../Headers/EntityDistance.h"
@@ -63,15 +65,15 @@ SceneManager &GameEngine::sceneMan()
 IInputHandler &GameEngine::inputHandler() { return *_inputHandler; }
 UIManager &GameEngine::uiMan() { return *_uimanager; }
 
-void GameEngine::setScene(const std::shared_ptr<SceneManager> &sc_man)
+void GameEngine::setScene(std::unique_ptr<SceneManager> sc_man)
 {
-  _pendingScene = sc_man;
+  _pendingScene = std::move(sc_man);
 }
 void GameEngine::applyPendingScene()
 {
   if (!_pendingScene)
     return;
-  if (!_pendingScene.get()->cameraPtr())
+  if (!_pendingScene->cameraPtr())
   {
     Logger::GetInstance()->log("No camera was set for the pending scene",
                                LogType::CORE, LogLevel::ERROR);
@@ -94,9 +96,21 @@ void GameEngine::applyPendingScene()
 void GameEngine::createDebugOverlay()
 {
   _uimanager->removeElement(_debugHandle);
+  if (!_debugEnabled)
+    return;
   const Rect area{1, 1, 36, 2};
   _debugHandle = _uimanager->addElement(
       UIElement(area, Rect{0, 0, area.width, area.height}, {}, true));
+}
+
+void GameEngine::setDebugOverlay(bool enabled)
+{
+  if (enabled == _debugEnabled)
+    return;
+  _debugEnabled = enabled;
+  // Without an active scene, applyPendingScene creates it later.
+  if (_sceneManager)
+    createDebugOverlay();
 }
 
 void GameEngine::updateDebugOverlay(const Camera *cam, float dt)
@@ -128,8 +142,9 @@ void GameEngine::render(float dt) {
     }
     updateDebugOverlay(cam, dt);
   }
-  _renderer->PrintBuffer();
+  // UI must update overlay planes before PrintBuffer renders them, else HUD lags a frame.
   _uimanager->process(dt);
+  _renderer->PrintBuffer();
 }
 
 void GameEngine::RayCastingProcess(const Camera *cam) {
@@ -192,7 +207,7 @@ void GameEngine::RayCastingProcess(const Camera *cam) {
       distance_to_wall = 0.0001f;
     int wallHeight = static_cast<int>(screenHeight / distance_to_wall);
     int ceiling = (screenHeight / 2) - (wallHeight / 2);
-    int floor = ceiling + wallHeight;
+    int floor = ceiling + wallHeight - 1; // inclusive: wallHeight rows
     ceiling = std::max(0, ceiling);
     floor = std::min(screenHeight - 1, floor);
     std::string toRender = std::string();

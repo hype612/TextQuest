@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #ifndef MAPGENERATOR_H
 #define MAPGENERATOR_H
 
@@ -8,7 +10,7 @@
 #include <optional>
 #include <vector>
 
-constexpr int ideal_generation_num = 4;
+constexpr int ideal_generation_num = 5;
 
 enum class SpawnType { PLAYER, ENEMY, BOSS };
 struct SpawnPoint {

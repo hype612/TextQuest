@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Integration tests for Menus: the modal screens run against a real
 // GameEngine with FakeRenderer. The menu loops poll the input through
 // GameEngine::update, so a test presses keys before the call or, with
@@ -164,7 +166,7 @@ TEST_F(MenusTest, EndScreenShowsTheResultCenteredWithTheKeyHint) {
   engine.render(0.f);
   // Assert: the writable width is 28, so "YOU WON" is padded by 10
   EXPECT_TRUE(wroteLine(std::string(10, ' ') + "YOU WON"));
-  EXPECT_TRUE(wroteLine(std::string(3, ' ') + "r = retry    x = quit"));
+  EXPECT_TRUE(wroteLine(std::string(2, ' ') + "c = continue    x = quit"));
 }
 
 TEST_F(MenusTest, EndScreenSaysYouDiedWhenTheGameIsLost) {
@@ -172,6 +174,8 @@ TEST_F(MenusTest, EndScreenSaysYouDiedWhenTheGameIsLost) {
   engine.render(0.f);
   EXPECT_TRUE(renderer->showed("YOU DIED"));
   EXPECT_FALSE(renderer->showed("YOU WON"));
+  EXPECT_TRUE(renderer->showed("r = retry    x = quit"));
+  EXPECT_FALSE(renderer->showed("c = continue"));
 }
 
 TEST_F(MenusTest, EndScreenStaysUntilHideEndRemovesIt) {

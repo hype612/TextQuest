@@ -1,5 +1,8 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "../Headers/EnemyBehaviorController.h"
 #include "../Headers/Entity.h"
+#include "../Headers/PlayerBehaviorController.h"
 #include "EntityAction.h"
 #include "ICollidable.h"
 #include "Vec2f.h"
@@ -53,6 +56,12 @@ void EnemyBehaviorController::patrol(Entity &self, vec2f &acc_intent,
                                      float delta) {
   if (_patrolPoints.size() < 2)
     return;
+
+  // Waiting after bumping into another entity: stand still.
+  if (_collisionWait > 0.f) {
+    _collisionWait -= delta;
+    return;
+  }
 
   vec2f rel = _patrolPoints[_patrolIdx] - self.transform().position;
   if (rel.x * rel.x + rel.y * rel.y <= _patrolArriveDistSq) {
@@ -209,8 +218,18 @@ std::string EnemyBehaviorController::stateName(State s) const {
   return "UNKNOWN";
 }
 
-void EnemyBehaviorController::onCollision(Entity &, ICollidable &) {
-  // do nothing for now
+void EnemyBehaviorController::onCollision(Entity &, ICollidable &other) {
+  // Two patrolling enemies walking towards each other would push against each
+  // other forever. Each one waits a random moment (so they do not wake up in
+  // sync) and then walks back towards the previous patrol point.
+  if (other.collidableKind() != Collidable::ENTITY || _state != State::IDLE ||
+      _patrolPoints.size() < 2 || _collisionWait > 0.f)
+    return;
+  _collisionWait = 0.3f + (rand() % 71) / 100.f; // 0.3 .. 1.0 s
+  const int prev = _patrolIdx - _patrolDir;
+  _patrolDir = -_patrolDir;
+  if (prev >= 0 && prev < static_cast<int>(_patrolPoints.size()))
+    _patrolIdx = prev;
 }
 void EnemyBehaviorController::onVisible(Entity &, Entity &other) {
   // register player as target
@@ -221,7 +240,11 @@ void EnemyBehaviorController::onVisible(Entity &, Entity &other) {
 }
 
 void EnemyBehaviorController::onHit(Entity &self, Entity &other) {
+  const bool wasAlive = self.health() > 0;
   self.setHealth(self.health() - other.dmg());
   if (_healthObserver)
     _healthObserver->onHealthChanged(self.health());
+  // Only the killing hit heals, and enemies can also shoot each other.
+  if (wasAlive && self.health() <= 0 && other.isPlayer() && _healTarget)
+    _healTarget->heal(other, _healAmount);
 }

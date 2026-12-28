@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "MapGenerator.h"
 #include "bsp_node.hpp"
 
@@ -209,7 +211,7 @@ void MapGenerator::createRoom(const BspNode *node) {
   if (node->is_leaf()) {
     CellularAutomata ca(_ca_min_wall_neighbor_count, _ca_noise_distribution,
                         node->rect());
-    for (int i = 0; i <= ideal_generation_num; i++) {
+    for (int i = 0; i < ideal_generation_num; i++) {
       ca.advanceGeneration();
     }
     const Rect &r = node->rect();
@@ -233,7 +235,7 @@ vec2i MapGenerator::connectSubtree(const BspNode *node) {
       // room is too dense - recreate
       CellularAutomata ca(_ca_min_wall_neighbor_count, _ca_noise_distribution,
                           node->rect());
-      for (int i = 0; i <= ideal_generation_num; i++) {
+      for (int i = 0; i < ideal_generation_num; i++) {
         ca.advanceGeneration();
       }
       const Rect &r = node->rect();

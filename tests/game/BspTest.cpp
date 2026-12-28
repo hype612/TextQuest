@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for BspNode: the BSP partition of the map area. The partition
 // draws from the global rand(), so every test seeds it with srand(seed) and
 // reports the seed on failure through SCOPED_TRACE.

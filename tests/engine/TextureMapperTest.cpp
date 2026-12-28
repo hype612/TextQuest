@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for TextureMapper: parsing, nearest-neighbour scaling and
 // column sampling. Textures are rows joined with '\n'; width = index of the
 // first '\n'.

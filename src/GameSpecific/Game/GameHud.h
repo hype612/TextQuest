@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #ifndef GAMEHUD_H
 #define GAMEHUD_H
 
@@ -15,6 +17,9 @@ class GameHud {
 public:
   GameHud(UIManager &ui, vec2i screen, SceneBuilder::BuiltScene &built,
           int playerMaxHp);
+  // For a player who does not start at full health.
+  GameHud(UIManager &ui, vec2i screen, SceneBuilder::BuiltScene &built,
+          int playerMaxHp, int currentHp);
 
   // Per-frame refresh of the parts that are not event-driven.
   void update(float dt);

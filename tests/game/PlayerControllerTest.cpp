@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for PlayerBehaviorController, driven through Entity::process /
 // Entity::onHit with a ScriptedInput.
 #include "GameSpecific/Headers/PlayerBehaviorController.h"
@@ -140,4 +142,37 @@ TEST_F(PlayerControllerTest, HitLowersHealthByTheAttackersDamageAndNotifies) {
 
   EXPECT_EQ(player.health(), 65);
   EXPECT_EQ(health.values, (std::vector<int>{65}));
+}
+
+TEST_F(PlayerControllerTest, HealAddsHealthAndNotifies) {
+  RecordingHealthObserver health;
+  controller->setHealthObserver(&health);
+  player.setHealth(50);
+
+  controller->heal(player, 15);
+
+  EXPECT_EQ(player.health(), 65);
+  EXPECT_EQ(health.values, (std::vector<int>{65}));
+}
+
+TEST_F(PlayerControllerTest, HealIsCappedAtMaxHealth) {
+  RecordingHealthObserver health;
+  controller->setHealthObserver(&health);
+  player.setHealth(95);
+
+  controller->heal(player, 15);
+
+  EXPECT_EQ(player.health(), 100);
+  EXPECT_EQ(health.values, (std::vector<int>{100}));
+}
+
+TEST_F(PlayerControllerTest, HealDoesNotReviveADeadPlayer) {
+  RecordingHealthObserver health;
+  controller->setHealthObserver(&health);
+  player.setHealth(0);
+
+  controller->heal(player, 15);
+
+  EXPECT_EQ(player.health(), 0);
+  EXPECT_TRUE(health.values.empty());
 }

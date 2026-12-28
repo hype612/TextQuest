@@ -25,11 +25,14 @@ public:
 
   // Takes effect at the start of the next update(), which throws if the scene
   // has no camera or no map.
-  void setScene(const std::shared_ptr<SceneManager> &sc_man);
+  void setScene(std::unique_ptr<SceneManager> sc_man);
 
   void enableDistanceShading(bool enabled);
   void setDistanceShadingThresholds(const std::vector<float> &thresholds);
   vec2i screenSize();
+  // Camera position, angle and fps in the top left corner. Off by default.
+  void setDebugOverlay(bool enabled);
+  bool debugOverlay() const { return _debugEnabled; }
 
   SceneManager &sceneMan();
   IInputHandler &inputHandler();
@@ -51,8 +54,9 @@ private:
   void createDebugOverlay();
   void updateDebugOverlay(const Camera *cam, float dt);
   UIElementHandle _debugHandle = -1;
-  std::shared_ptr<SceneManager> _sceneManager; // active
-  std::shared_ptr<SceneManager> _pendingScene; // applied at loop top
+  bool _debugEnabled = false;
+  std::unique_ptr<SceneManager> _sceneManager; // active
+  std::unique_ptr<SceneManager> _pendingScene; // applied at loop top
 
   // rendering vars and consts
   bool _shadingEnabled = false;

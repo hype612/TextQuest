@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "../Headers/EntityManager.h"
 #include "../Headers/IEntitySceneChannel.h"
 #include "../Headers/Logger.h"
@@ -19,8 +21,8 @@ EntityManager::EntityManager(IEntitySceneChannel &channel)
 void EntityManager::process(float delta) {
   resolveStates();
   resolveMovement(delta);
-  resolveProjectiles();
   resolveVisibility();
+  resolveProjectiles();
 }
 
 void EntityManager::resolveStates() {
@@ -54,7 +56,7 @@ void EntityManager::resolveProjectiles() {
 
       if (auto d = projectileHitDistSq(e.transform().position,
                                        other.transform().position,
-                                       other.hitRadius(), dir, 20.f)) {
+                                       other.hitRadius(), dir)) {
         if (*d < closest.second) {
           closest = {other.ID(), *d};
         }
@@ -229,7 +231,7 @@ bool EntityManager::rayBlockedByWall(vec2f origin, vec2f dir,
 
 std::optional<float>
 EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
-                                   vec2f dir, float max_dist) {
+                                   vec2f dir) {
   vec2f to_delta = target - origin;
   float cross = to_delta.cross(dir);
 
@@ -239,7 +241,7 @@ EntityManager::projectileHitDistSq(vec2f origin, vec2f target, float hit_delta,
 
   float dot = to_delta.dot(dir);
 
-  if (dot < -hit_delta || dot > max_dist + hit_delta) {
+  if (dot < -hit_delta) {
     return std::nullopt;
   }
 

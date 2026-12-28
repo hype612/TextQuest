@@ -206,7 +206,7 @@ Use a real `SceneManager` built with `makeMap`, and `ScriptedController` entitie
   both get `onCollision(ENTITY)`.
 - States: a dead enemy is moved to (-1,-1). A dead player calls `playerDiedNotify`.
 - Projectiles: only the closest entity along the ray gets `onHit`; no hit through a wall; no
-  hit beyond about 20 units; the shooter never hits itself.
+  maximum range (a far target is hit unless a wall is in between); the shooter never hits itself.
 - Visibility: `onVisible` inside FOV and view distance with a clear line; nothing outside the
   FOV, beyond the view distance, or behind a wall.
 - `entitiesSortedByDistanceTo` is ascending.

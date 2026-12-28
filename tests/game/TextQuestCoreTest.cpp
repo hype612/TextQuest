@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // System-level tests for TextQuestCore::run: the menus, the seed file, scene
 // start, retry and quit, driven by keys scripted per input poll. The engine,
 // scene, HUD and menus are real; only the terminal is replaced. The seed file
@@ -10,6 +12,7 @@
 #include "GameSpecific/Game/TextQuestCore.h"
 #include "ScriptedInput.h"
 #include "TestArchetypes.h"
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -74,6 +77,28 @@ protected:
   }
 
   SceneManager &scene() { return engine.sceneMan(); }
+
+  // What tells two levels apart: the wall layout and where the entities are.
+  struct Level {
+    std::vector<bool> walls;
+    std::vector<vec2f> positions;
+    bool operator==(const Level &) const = default;
+  };
+
+  Level snapshot() {
+    Level level;
+    for (int y = 0; y < scene().mapHeight(); ++y)
+      for (int x = 0; x < scene().mapWidth(); ++x)
+        level.walls.push_back(scene().isWall(x, y));
+    for (const Entity &e : scene().entities())
+      level.positions.push_back(e.transform().position);
+    return level;
+  }
+
+  void killEnemies() {
+    for (int id = 1; id < static_cast<int>(scene().entities().size()); ++id)
+      scene().entityAtId(id).setHealth(0);
+  }
 
   FakeRenderer *renderer;
   ScriptedInput *input;
@@ -232,4 +257,130 @@ TEST_F(TextQuestCoreTest, TheEndScreenIsShownOnlyOncePerScene) {
     for (const std::string &line : c.content)
       boxesWithResult += line.find("YOU DIED") != std::string::npos;
   EXPECT_EQ(boxesWithResult, 1);
+}
+
+// =============
+//  Level progression
+// =============
+
+// In these, a win or a death scripted in a poll takes effect in that same
+// frame, and the level started by c or r is live from the poll after the key.
+
+TEST_F(TextQuestCoreTest, RestartingAfterADeathGivesTheSameSeriesOfLevels) {
+  // Arrange: win levels 1 and 2, die on level 3, restart and do it again.
+  writeSeedFile("42\n");
+  std::vector<Level> first, second;
+  script({{1, "2"},
+          {2, "2"},
+          {4, "c"},
+          {6, "c"},
+          {8, "r"},
+          {10, "c"},
+          {12, "c"},
+          {15, "x"}},
+         [&](int poll) {
+           if (poll == 3 || poll == 5) {
+             first.push_back(snapshot());
+             killEnemies();
+           }
+           if (poll == 7) {
+             first.push_back(snapshot());
+             scene().entityAtId(0).setHealth(0);
+           }
+           if (poll == 9 || poll == 11) {
+             // Combat randomness must not leak into the next map.
+             for (int i = 0; i < 7; ++i)
+               std::rand();
+             second.push_back(snapshot());
+             killEnemies();
+           }
+           if (poll == 13)
+             second.push_back(snapshot());
+         });
+  // Act
+  makeGame()->run();
+  // Assert
+  ASSERT_EQ(first.size(), 3u);
+  ASSERT_EQ(second.size(), 3u);
+  for (size_t i = 0; i < first.size(); ++i)
+    EXPECT_TRUE(first[i] == second[i]) << "level " << i + 1;
+  EXPECT_FALSE(first[0] == first[1]);
+  EXPECT_FALSE(first[1] == first[2]);
+  EXPECT_FALSE(first[0] == first[2]);
+  EXPECT_EQ(readSeedFile(), std::optional<unsigned int>(42u));
+}
+
+TEST_F(TextQuestCoreTest, HealthCarriesOverLevelsAndADeathResetsIt) {
+  // Arrange
+  writeSeedFile("42\n");
+  std::vector<int> startHealth;
+  script({{1, "2"}, {2, "2"}, {4, "c"}, {6, "c"}, {8, "r"}, {10, "x"}},
+         [&](int poll) {
+           if (poll == 3 || poll == 5 || poll == 7 || poll == 9)
+             startHealth.push_back(scene().entityAtId(0).health());
+           if (poll == 3 || poll == 5) {
+             scene().entityAtId(0).setHealth(poll == 3 ? 60 : 40);
+             killEnemies();
+           }
+           if (poll == 7)
+             scene().entityAtId(0).setHealth(0);
+         });
+  // Act
+  makeGame()->run();
+  // Assert
+  EXPECT_EQ(startHealth, (std::vector<int>{100, 60, 40, 100}));
+}
+
+TEST_F(TextQuestCoreTest, RetryDoesNothingAfterAWin) {
+  // Arrange
+  writeSeedFile("42\n");
+  script({{1, "2"}, {2, "2"}, {5, "r"}, {8, "x"}}, [&](int poll) {
+    if (poll == 3)
+      killEnemies();
+  });
+  // Act
+  makeGame()->run();
+  // Assert: still on the won scene
+  EXPECT_TRUE(scene().sceneOver());
+  EXPECT_TRUE(scene().playerWon());
+}
+
+TEST_F(TextQuestCoreTest, ContinueDoesNothingAfterADeath) {
+  // Arrange
+  writeSeedFile("42\n");
+  Level died;
+  script({{1, "2"}, {2, "2"}, {5, "c"}, {8, "x"}}, [&](int poll) {
+    if (poll == 3) {
+      died = snapshot();
+      scene().entityAtId(0).setHealth(0);
+    }
+  });
+  // Act
+  makeGame()->run();
+  // Assert: still on the lost level, not a new one
+  EXPECT_TRUE(snapshot() == died);
+  EXPECT_TRUE(scene().sceneOver());
+  EXPECT_EQ(scene().entityAtId(0).health(), 0);
+}
+
+TEST_F(TextQuestCoreTest, DyingTogetherWithTheLastEnemyCountsAsADeath) {
+  // Arrange: c must be ignored on poll 5, r must restart on poll 7.
+  writeSeedFile("42\n");
+  bool stillOverAfterContinue = false;
+  script({{1, "2"}, {2, "2"}, {5, "c"}, {7, "r"}, {9, "x"}}, [&](int poll) {
+    if (poll == 3) {
+      scene().entityAtId(0).setHealth(0);
+      killEnemies();
+    }
+    if (poll == 6)
+      stillOverAfterContinue = scene().sceneOver();
+  });
+  // Act
+  makeGame()->run();
+  // Assert
+  EXPECT_TRUE(renderer->showed("YOU DIED"));
+  EXPECT_FALSE(renderer->showed("YOU WON"));
+  EXPECT_TRUE(stillOverAfterContinue);
+  EXPECT_FALSE(scene().sceneOver());
+  EXPECT_EQ(scene().entityAtId(0).health(), 100);
 }

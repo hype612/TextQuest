@@ -8,7 +8,7 @@
 class DamageFlashPresenter : public IHealthObserver {
 public:
   DamageFlashPresenter(UIManager &ui, std::vector<UIElementHandle> handles,
-                       int maxHealth);
+                       int startHealth);
 
   void onHealthChanged(int current) override;
 

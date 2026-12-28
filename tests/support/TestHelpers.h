@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #ifndef TQ_TEST_HELPERS_H
 #define TQ_TEST_HELPERS_H
 
@@ -24,7 +26,7 @@ inline Entity makeEntity(vec2f pos, float angle,
                          std::unique_ptr<IBehaviorController> ctrl,
                          EntityOpts o = {}) {
   std::string tex = "x\n";
-  return Entity(std::move(ctrl), Transform{pos, angle}, &tex, o.hp, o.dmg,
+  return Entity(std::move(ctrl), Transform{pos, angle}, &tex, o.hp, o.hp, o.dmg,
                 o.collisionRadius, o.hitRadius, o.isPlayer, o.fovDeg,
                 o.viewDistance);
 }

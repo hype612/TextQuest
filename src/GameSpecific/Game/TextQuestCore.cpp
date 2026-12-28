@@ -20,11 +20,11 @@ TextQuestCore::TextQuestCore(GameEngine &ge, std::string textureRoot,
   _builder.registerEnemyArchetype(
       "ghoul",
       EnemyArchetype{_builder.loadTextureVec("FeralGhoul"), 100, 10.f, 0.2f,
-                     0.2f, 180.f, 8.f, 3.f, 3.f, 1.f, 0.8f, 0.3f});
+                     0.2f, 180.f, 8.f, 3.f, 3.f, 1.f, 0.8f, 0.3f, 15});
   _builder.registerEnemyArchetype(
       "demon", EnemyArchetype{_builder.loadTextureVec("Cyberdemon"), 500, 25.f,
                               0.35f, 0.35f, 180.f, 12.f, 2.5f, 3.f, 0.7f, 0.5f,
-                              0.15f});
+                              0.15f, 50});
 }
 
 void TextQuestCore::run() {
@@ -45,7 +45,7 @@ void TextQuestCore::run() {
   saveSeed(_seed);
   l->log("map seed: " + std::to_string(_seed), LogType::CORE, LogLevel::INFO);
 
-  startScene();
+  startScene(_builder.playerMaxHp());
   l->log("all prep is done, now running game..", LogType::CORE, LogLevel::INFO);
   gameLoop();
 }
@@ -66,16 +66,17 @@ void TextQuestCore::saveSeed(unsigned int seed) const {
                                LogLevel::WARNING);
 }
 
-void TextQuestCore::startScene() {
+void TextQuestCore::startScene(int startHp) {
   _endShown = false;
   _hud.reset();
   _menus.hideEnd();
   _ui.clear();
   SceneBuilder::BuiltScene built =
-      _builder.build(_seed, _chosenDifficulty, /*bossCount=*/1);
+      _builder.build(_seed + _level, _chosenDifficulty, /*bossCount=*/1);
+  built.scene->entityAtId(0).setHealth(startHp);
   _hud = std::make_unique<GameHud>(_ui, _ge.screenSize(), built,
-                                   _builder.playerMaxHp());
-  _ge.setScene(built.scene);
+                                   _builder.playerMaxHp(), startHp);
+  _ge.setScene(std::move(built.scene));
 }
 
 void TextQuestCore::gameLoop() {
@@ -87,14 +88,27 @@ void TextQuestCore::gameLoop() {
     _ge.update(dt);
     if (_input.rawKeyPressed('x'))
       break;
+    if (_input.rawKeyPressed('n'))
+      _ge.setDebugOverlay(!_ge.debugOverlay());
 
-    if (!_ge.sceneMan().sceneOver()) {
+    SceneManager &scene = _ge.sceneMan();
+    if (!scene.sceneOver()) {
       _hud->update(dt);
-    } else if (!_endShown) {
-      _endShown = true;
-      _menus.showEnd(_ge.sceneMan().playerWon());
-    } else if (_input.rawKeyPressed('r')) {
-      startScene();
+    } else {
+      // The last enemy and the player can die in the same frame. That counts
+      // as a death.
+      const int hp = scene.entityAtId(0).health();
+      const bool won = scene.playerWon() && hp > 0;
+      if (!_endShown) {
+        _endShown = true;
+        _menus.showEnd(won);
+      } else if (won && _input.rawKeyPressed('c')) {
+        ++_level;
+        startScene(hp);
+      } else if (!won && _input.rawKeyPressed('r')) {
+        _level = 0;
+        startScene(_builder.playerMaxHp());
+      }
     }
     _ge.render(dt);
     previous = now;

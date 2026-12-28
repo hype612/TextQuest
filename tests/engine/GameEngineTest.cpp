@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Integration tests for one GameEngine frame: GameEngine, SceneManager and
 // UIManager working together, with FakeRenderer and ScriptedInput standing in
 // for the terminal. The game owns the loop, so these tests call update(dt) and
@@ -23,8 +25,8 @@ public:
 const vec2f start{4.5f, 4.5f};
 
 // A 9x9 room with one DtController entity that the camera follows.
-std::shared_ptr<SceneManager> makeScene() {
-  auto scene = std::make_shared<SceneManager>();
+std::unique_ptr<SceneManager> makeScene() {
+  auto scene = std::make_unique<SceneManager>();
   loadMap(*scene, room(9, 9));
   std::vector<std::string> variants = shadingVariants();
   scene->uploadTextureVecForWall('#', variants);
@@ -97,28 +99,29 @@ TEST_F(GameEngineFrame, RenderOverwritesTheBufferOncePerFrame) {
 
 TEST_F(GameEngineFrame, SceneWithoutACameraMakesTheNextUpdateThrow) {
   // Arrange
-  auto scene = std::make_shared<SceneManager>();
+  auto scene = std::make_unique<SceneManager>();
   loadMap(*scene, room(9, 9));
-  engine.setScene(scene);
+  engine.setScene(std::move(scene));
   // Act / Assert
   EXPECT_THROW(engine.update(0.016f), std::runtime_error);
 }
 
 TEST_F(GameEngineFrame, SceneWithoutAMapMakesTheNextUpdateThrow) {
   // Arrange: a camera needs an entity to follow, but no map is uploaded.
-  auto scene = std::make_shared<SceneManager>();
+  auto scene = std::make_unique<SceneManager>();
   Entity e = makeEntity(start, 0.f, std::make_unique<DtController>());
   scene->AddEntity(e);
   scene->setCameraFollow(scene->entityAtId(0).transform());
-  engine.setScene(scene);
+  engine.setScene(std::move(scene));
   // Act / Assert
   EXPECT_THROW(engine.update(0.016f), std::runtime_error);
 }
 
 TEST_F(GameEngineFrame, UpdateProcessesTheSceneWithTheGivenDt) {
   // Arrange
-  auto scene = makeScene();
-  engine.setScene(scene);
+  auto owned = makeScene();
+  SceneManager *scene = owned.get();
+  engine.setScene(std::move(owned));
   // Act
   engine.update(0.25f);
   // Assert
@@ -133,9 +136,10 @@ TEST_F(GameEngineFrame, UpdateProcessesTheSceneWithTheGivenDt) {
 
 TEST_F(GameEngineFrame, OnceTheSceneIsOverUpdateStopsProcessingIt) {
   // Arrange: the scene is won as soon as it is processed once.
-  auto scene = makeScene();
+  auto owned = makeScene();
+  SceneManager *scene = owned.get();
   scene->setWinCondition([](const SceneManager &) { return true; });
-  engine.setScene(scene);
+  engine.setScene(std::move(owned));
   engine.update(0.25f);
   ASSERT_TRUE(scene->sceneOver());
   vec2f before = scene->entityAtId(0).transform().position;
@@ -148,9 +152,10 @@ TEST_F(GameEngineFrame, OnceTheSceneIsOverUpdateStopsProcessingIt) {
 
 TEST_F(GameEngineFrame, OnceTheSceneIsOverRenderStillPrintsButDoesNotDraw) {
   // Arrange
-  auto scene = makeScene();
+  auto owned = makeScene();
+  SceneManager *scene = owned.get();
   scene->setWinCondition([](const SceneManager &) { return true; });
-  engine.setScene(scene);
+  engine.setScene(std::move(owned));
   engine.update(0.25f);
   ASSERT_TRUE(scene->sceneOver());
   // Act
@@ -192,10 +197,11 @@ TEST_F(GameEngineFrame, SceneManBeforeAnySceneIsActiveThrows) {
 
 TEST_F(GameEngineFrame, SceneManReturnsTheActiveScene) {
   // Arrange
-  auto scene = makeScene();
-  engine.setScene(scene);
+  auto owned = makeScene();
+  SceneManager *scene = owned.get();
+  engine.setScene(std::move(owned));
   // Act
   engine.update(0.016f);
   // Assert
-  EXPECT_EQ(&engine.sceneMan(), scene.get());
+  EXPECT_EQ(&engine.sceneMan(), scene);
 }

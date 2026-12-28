@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for EntityManager, driven through a real SceneManager (which
 // stands in as the map backend) and ScriptedController entities.
 #include "SceneManager.h"
@@ -188,18 +190,30 @@ TEST(EntityManager, ShotDoesNotPassThroughAWall) {
   EXPECT_TRUE(target.hitByIds.empty());
 }
 
-TEST(EntityManager, ShotDoesNotReachBeyondAboutTwentyUnits) {
-  ControllerScript inRange, outOfRange;
-  Corridor c(corridor(40));
-  add(c.scene, makeEntity({15.5f, 1.5f}, 0.f, inRange));
-  Corridor d(corridor(40));
-  add(d.scene, makeEntity({30.5f, 1.5f}, 0.f, outOfRange));
+TEST(EntityManager, ShotHasNoMaximumRangeAndHitsAFarTarget) {
+  ControllerScript near, far;
+  Corridor c(corridor(60));
+  add(c.scene, makeEntity({15.5f, 1.5f}, 0.f, near));
+  Corridor d(corridor(60));
+  add(d.scene, makeEntity({50.5f, 1.5f}, 0.f, far));
 
   c.scene.process(dt);
   d.scene.process(dt);
 
-  EXPECT_EQ(inRange.hitByIds.size(), 1u);
-  EXPECT_TRUE(outOfRange.hitByIds.empty());
+  EXPECT_EQ(near.hitByIds, (std::vector<int>{c.shooter}));
+  EXPECT_EQ(far.hitByIds, (std::vector<int>{d.shooter}));
+}
+
+TEST(EntityManager, WallStillBlocksAShotAtAFarTarget) {
+  ControllerScript far;
+  MapData m = corridor(60);
+  m.map[1 * m.w + 25] = '#'; // wall between shooter and the far target
+  Corridor c(m);
+  add(c.scene, makeEntity({50.5f, 1.5f}, 0.f, far));
+
+  c.scene.process(dt);
+
+  EXPECT_TRUE(far.hitByIds.empty());
 }
 
 TEST(EntityManager, ShooterNeverHitsItself) {

@@ -22,6 +22,8 @@ struct EnemyArchetype {
   float reactionDelay;
   // Chance (0..1) that a shot is not fired at all.
   float missChance;
+  // Health the player gets back for killing one.
+  unsigned int healOnDeath = 0;
 };
 
 #endif // !ENEMYARCHETYPE_H

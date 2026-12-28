@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Unit tests for Entity: the texture pass-throughs to TextureMapper and the
 // position, angle and speed setters. The behavior hooks (collision, hit,
 // visibility) are covered through EntityManager in EntityManagerTest.cpp.
@@ -14,7 +16,7 @@ namespace {
 // of testShades[i].
 Entity makeShadedEntity(ControllerScript &script) {
   return Entity(std::make_unique<ScriptedController>(script),
-                Transform{{2.5f, 2.5f}, 0.f}, shadingVariants(), 100, 10, 0.2f,
+                Transform{{2.5f, 2.5f}, 0.f}, shadingVariants(), 100, 100, 10, 0.2f,
                 0.3f, false, 90.f, 10.f);
 }
 

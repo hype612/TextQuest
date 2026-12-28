@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Integration tests for SceneBuilder: the builder, the map generator, the
 // entities, the controllers and texture loading working together. The builder
 // uses the tiny fixture textures and the same enemy archetypes as
@@ -260,4 +262,68 @@ TEST_F(SceneBuilderDamageTest, SpawnedEnemiesGetTheirDifficultyScaledDamage) {
   }
   EXPECT_GT(ghouls, 0);
   EXPECT_EQ(demons, 1);
+}
+
+TEST_F(SceneBuilderDamageTest, HittingThePlayerSubtractsTheEnemysOwnDamage) {
+  SceneBuilder builder(input, root.string());
+  builder.registerEnemyArchetype("ghoul", dummy(100, 10.f));
+  builder.registerEnemyArchetype("demon", dummy(200, 30.f));
+
+  auto built = builder.build(42, NORMAL, 1);
+
+  Entity &player = built.scene->entityAtId(0);
+  int ghouls = 0;
+  int demons = 0;
+  for (int id = 1; id < static_cast<int>(built.scene->entities().size());
+       ++id) {
+    Entity &enemy = built.scene->entityAtId(id);
+    SCOPED_TRACE("entity id " + std::to_string(id));
+    const bool demon = enemy.health() == 200;
+    (demon ? demons : ghouls)++;
+    player.setHealth(1000);
+
+    player.onHit(enemy);
+
+    EXPECT_EQ(player.health(), 1000 - (demon ? 30 : 10));
+  }
+  EXPECT_GT(ghouls, 0);
+  EXPECT_EQ(demons, 1);
+}
+
+TEST_F(SceneBuilderTest, KillingASpawnedEnemyHealsByTheDifficultyScaledAmount) {
+  struct Case {
+    const char *name;
+    Difficulty difficulty;
+    int bossHp;
+    int ghoulHeal;
+    int bossHeal;
+  };
+  // Base heals are 15 and 50; the scaled values are truncated.
+  const Case cases[] = {{"EASY", EASY, 375, 18, 62},
+                        {"NORMAL", NORMAL, 500, 15, 50},
+                        {"HARD", HARD, 750, 13, 45}};
+
+  for (const Case &c : cases) {
+    SCOPED_TRACE(c.name);
+    SceneBuilder::BuiltScene built = builder.build(42, c.difficulty, 1);
+    SceneManager &scene = *built.scene;
+    Entity &player = scene.entityAtId(0);
+    player.setDmg(10000);
+
+    int ghouls = 0;
+    int bosses = 0;
+    for (int id = 1; id < static_cast<int>(scene.entities().size()); ++id) {
+      Entity &enemy = scene.entityAtId(id);
+      const bool boss = enemy.health() == c.bossHp;
+      (boss ? bosses : ghouls)++;
+      player.setHealth(1);
+
+      enemy.onHit(player);
+
+      EXPECT_EQ(player.health(), 1 + (boss ? c.bossHeal : c.ghoulHeal))
+          << "entity id " << id;
+    }
+    EXPECT_GT(ghouls, 0);
+    EXPECT_EQ(bosses, 1);
+  }
 }

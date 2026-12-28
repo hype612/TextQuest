@@ -1,9 +1,15 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #include "GameHud.h"
 #include <algorithm>
 #include <vector>
 
 GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
-                 int playerMaxHp) {
+                 int playerMaxHp)
+    : GameHud(ui, scr, built, playerMaxHp, playerMaxHp) {}
+
+GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
+                 int playerMaxHp, int currentHp) {
   // Health bar, bottom-left. It gets the room left of the centred viewmodel:
   // 50 wide from 128 columns on, narrower below. The - 2 is the bar's own x = 1
   // plus one empty column, as overlays must not touch.
@@ -14,6 +20,7 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
   UIElementHandle hbHandle = ui.addElement(
       UIElement(hbArea, hbWritable, HealthBarPresenter::design(hbArea)));
   _healthBar = std::make_unique<HealthBarPresenter>(ui, hbHandle, playerMaxHp);
+  _healthBar->onHealthChanged(currentHp);
 
   // Minimap, top-right corner
   const int mmW = 25, mmH = 13;
@@ -46,7 +53,7 @@ GameHud::GameHud(UIManager &ui, vec2i scr, SceneBuilder::BuiltScene &built,
   }
 
   _damageFlash =
-      std::make_unique<DamageFlashPresenter>(ui, flashing, playerMaxHp);
+      std::make_unique<DamageFlashPresenter>(ui, flashing, currentHp);
   _healthFanOut = std::make_unique<HealthObserverFanOut>();
   _healthFanOut->add(_healthBar.get());
   _healthFanOut->add(_damageFlash.get());

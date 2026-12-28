@@ -1,3 +1,5 @@
+// MI-használat: ez a fájl Claude Code segítségével készült.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 // Integration tests for GameHud: the HUD presenters wired to the controllers
 // of a real built scene, on a UIManager with FakeRenderer. Results are read
 // back from the UIElements. Overlay IDs follow creation order: health bar 0,
@@ -99,6 +101,27 @@ TEST_F(GameHudTest, BossBarIsHiddenUntilTheBossNoticesThePlayer) {
 TEST_F(GameHudTest, HealthBarStartsFull) {
   ASSERT_EQ(content(healthBar).size(), 1u);
   EXPECT_NE(content(healthBar)[0].find(" 100/100"), std::string::npos);
+}
+
+TEST_F(GameHudTest, AHudForAHurtPlayerStartsAtTheirHealthWithoutFlashing) {
+  // Arrange: a second HUD on its own screen, for a player carrying 37 HP
+  FakeRenderer screen;
+  UIManager manager(screen);
+  player().setHealth(37);
+  GameHud hurt(manager, vec2i{80, 24}, built, 100, 37);
+  UIElement *bar = manager.elementAt(healthBar);
+  // Assert
+  EXPECT_NE(bar->peekContent()[0].find(" 37/100"), std::string::npos);
+  EXPECT_FALSE(bar->fgColor().has_value());
+  // Act / Assert: healing is not damage
+  built.playerCtrl->heal(player(), 10);
+  EXPECT_NE(bar->peekContent()[0].find(" 47/100"), std::string::npos);
+  EXPECT_FALSE(bar->fgColor().has_value());
+  // Act / Assert: the next hit is
+  enemy().setDmg(5);
+  built.playerCtrl->onHit(player(), enemy());
+  EXPECT_NE(bar->peekContent()[0].find(" 42/100"), std::string::npos);
+  EXPECT_TRUE(bar->fgColor().has_value());
 }
 
 TEST_F(GameHudTest, ThePlayerBeingHitShrinksTheHealthBarAndFlashesTheHud) {

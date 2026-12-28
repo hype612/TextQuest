@@ -28,7 +28,7 @@ CellularAutomata::CellularAutomata(int min_wall_neighbor_c,
   }
   for (const std::vector<Tile> &row : _currGen) {
     if (row.size() != _currGen[0].size()) {
-      Logger::GetInstance()->log("CellularAutomata: initial grid is empty", LogType::CORE, LogLevel::ERROR);
+      Logger::GetInstance()->log("CellularAutomata: initial grid is ragged", LogType::CORE, LogLevel::ERROR);
       throw std::invalid_argument("CellularAutomata: initial grid is ragged");
     }
   }

@@ -1,3 +1,5 @@
+// MI-használat: ennek a fájlnak egyes részei Claude Code segítségével készültek vagy módosultak.
+// A hallgató felülvizsgálta és átdolgozta; sorszintű elkülönítés nem lehetséges. Lásd: szakdolgozat 3.13.
 #ifndef ENTITYMANAGER_H
 #define ENTITYMANAGER_H
 
@@ -45,8 +47,7 @@ private:
 
   // Dir must always be a unit vector
   std::optional<float> projectileHitDistSq(vec2f origin, vec2f target,
-                                           float hit_delta, vec2f dir,
-                                           float max_dist);
+                                           float hit_delta, vec2f dir);
   bool rayBlockedByWall(vec2f origin, vec2f dir, float maxDist) const;
 
   // deque because it does not reallocate

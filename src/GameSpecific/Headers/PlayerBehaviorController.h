@@ -1,11 +1,11 @@
 #ifndef PLAYERBEHAVIOURCONTROLLER_H
 #define PLAYERBEHAVIOURCONTROLLER_H
 
+#include "EntityAction.h"
 #include "IBehaviorController.h"
 #include "IHealthObserver.h"
 #include "IInputHandler.h"
 #include "IShootObserver.h"
-#include "EntityAction.h"
 
 class PlayerBehaviorController : public IBehaviorController {
 public:
@@ -19,6 +19,7 @@ public:
     _healthObserver = observer;
   }
   void setShootObserver(IShootObserver *observer) { _shootObserver = observer; }
+  void heal(Entity &self, unsigned int amount);
 
 private:
   float _cooldown =

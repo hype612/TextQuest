@@ -20,7 +20,7 @@ make clean
 - New `.cpp` files anywhere under `src/` are picked up automatically (`find src -name '*.cpp'`). `-Isrc/Headers` is on the include path, but `src/GameSpecific/Headers/` is not, so those files use relative includes.
 - Tests (GoogleTest, found through pkg-config): `make test` builds and runs `build/tests/tq-engine-tests` (links the engine lib only) and `build/tests/tq-game-tests` (game + engine libs) from the repo root; `make test-debug` does the same with ASan/UBSan. Tests live in `tests/engine/`, `tests/game/`, with shared fakes in `tests/support/` and tiny textures in `tests/fixtures/Textures/`. Tests use only public APIs and never touch notcurses. There is no linter config. The plan is in `TESTING_TODO.md`.
 - Run from the repo root: `Logger` writes to `./logs/{common,core,input,render,texprep,scene}.log` (truncated each run), and `TextQuestCore` gives `SceneBuilder` the texture root `Resources/Textures/`, a path relative to the working directory, so it must be run from the repo root.
-- Controls (see `NotcursesInputHandler.cpp`): `w/s` forward/back, `a/d` strafe, `q/e` turn, `i` shoot, `x` quit. Key release events are used, so the terminal needs the kitty keyboard protocol; `~NotcursesInputHandler` pops that mode on exit.
+- Controls (see `NotcursesInputHandler.cpp`): `w/s` forward/back, `a/d` strafe, `q/e` turn, `i` shoot, `n` debug overlay (off by default), `x` quit. Key release events are used, so the terminal needs the kitty keyboard protocol; `~NotcursesInputHandler` pops that mode on exit.
 - Only the Linux/notcurses path exists. There is no ncurses/curses dependency (no `-lncursesw`, no `ncurses.h`), and there are no `Windows*` or `NCurses*` files.
 
 ## Texture pipeline
@@ -66,7 +66,7 @@ Then, in every case: the debug overlay is updated (if a scene is set), `PrintBuf
 - `Entity` is a single concrete class. Per-entity logic is composed in via `std::unique_ptr<IBehaviorController>` (`Tick` returns the desired new position; there are also `onCollision` / `onVisible` / `onHit` hooks). Don't subclass `Entity`. Game-specific controllers live in `src/GameSpecific/`.
 - **Entity ID == index in `EntityManager::_entityContainer`.** `addEntity` moves the passed-in entity into the vector and assigns its ID; the caller's object is left moved-from. `removeEntity` doesn't erase anything, it only moves the entity to (-1,-1). Code throughout indexes `_entityContainer[id]` directly, so don't reorder or erase from the vector without reworking IDs (there's a TODO about this).
 - Movement is intent-based. All controllers tick first, then intents are validated per axis against walls (`TerrainCollidable`) and other entities' collision radii, firing `onCollision` on both sides.
-- Projectiles are hitscan. Only the closest entity along the ray (distance squared, max 20 units) gets `onHit`, and only if `EntityManager::rayBlockedByWall` (a shared DDA raycast, also used by `resolveVisibility`) doesn't find a wall in between.
+- Projectiles are hitscan. Only the closest entity along the ray (distance squared, no maximum range) gets `onHit`, and only if `EntityManager::rayBlockedByWall` (a shared DDA raycast, also used by `resolveVisibility`) doesn't find a wall in between.
 - Angle convention: direction = `(sin(angle), cos(angle))`.
 
 **UI system** (`src/UIDisplay/`; `UIManager` is owned by `GameEngine`, reachable via `uiMan()`, and flushed each frame by `process()`):

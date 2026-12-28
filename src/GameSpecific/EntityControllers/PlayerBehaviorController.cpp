@@ -2,6 +2,7 @@
 #include "../../Headers/Entity.h"
 #include "EntityAction.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -81,6 +82,16 @@ vec2f PlayerBehaviorController::moveIntent(EntityAction dir, Entity &self,
     break;
   }
   return {0.f, 0.f};
+}
+
+// unsigned so it cannot be used for dmg
+void PlayerBehaviorController::heal(Entity &self, unsigned int amount) {
+  if (self.health() <= 0)
+    return; // no reviving
+  self.setHealth(std::min(self.health() + static_cast<int>(amount),
+                          self.maxHealth()));
+  if (_healthObserver)
+    _healthObserver->onHealthChanged(self.health());
 }
 
 void PlayerBehaviorController::onHit(Entity &self, Entity &other) {
